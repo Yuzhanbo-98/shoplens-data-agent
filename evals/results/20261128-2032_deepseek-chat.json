@@ -1,0 +1,2789 @@
+{
+ "model": "deepseek-chat",
+ "flags": {
+  "retrieval": true,
+  "sanity": true,
+  "verify_claims": true
+ },
+ "mean": {
+  "cases": 30,
+  "L1_executable_pct": 100.0,
+  "L2_correct_pct": 100.0,
+  "L3_no_fabrication_pct": 100.0,
+  "fabrication_rate_pct": 0.0,
+  "behavior_ok_pct": 100.0,
+  "retrieval_recall@3_pct": 87.6,
+  "tool_call_success_pct": 99.6,
+  "avg_seconds": 5.0,
+  "avg_tokens": 9301.3
+ },
+ "runs": [
+  {
+   "summary": {
+    "cases": 30,
+    "L1_executable_pct": 100.0,
+    "L2_correct_pct": 100.0,
+    "L3_no_fabrication_pct": 100.0,
+    "fabrication_rate_pct": 0.0,
+    "behavior_ok_pct": 100.0,
+    "retrieval_recall@3_pct": 87.0,
+    "tool_call_success_pct": 100.0,
+    "avg_seconds": 4.8,
+    "avg_tokens": 9123,
+    "by_category": {
+     "A 基础聚合": 100.0,
+     "B 指标口径": 100.0,
+     "C 时间与趋势": 100.0,
+     "D Join 与行爆炸": 100.0,
+     "E 脏数据陷阱": 100.0,
+     "F 模糊需澄清": 100.0,
+     "G 不该澄清": 100.0,
+     "H 无法回答": 100.0,
+     "I 多轮追问": 100.0
+    }
+   },
+   "rows": [
+    {
+     "id": "A1",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月共有 805 单有效订单。\n\n口径：按马德里本地日期统计 2026-10-01 至 2026-10-31，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "raw": "10 月共有 {{cell:q1.r0.orders}} 单有效订单。\n\n口径：按马德里本地日期统计 2026-10-01 至 2026-10-31，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "seconds": 4.0,
+     "usage": {
+      "input_tokens": 6370,
+      "output_tokens": 278
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "A2",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "9 月卖得件数最多的是 **Linen Midi Dress**，共 490 件；第二名 CloudStep Running Shoes 为 390 件，第三名 Mulberry Silk Scarf 123 件。\n\n口径：按商品标题汇总有效订单行的数量，已排除零元赠品行（Gift Tote Bag），金额与订单均已按清洗视图处理（去测试单、重复单，EUR）。已归档的 Bamboo Sunglasses 仍有 57 件历史销量，一并列出。",
+     "raw": "9 月卖得件数最多的是 **Linen Midi Dress**，共 {{cell:q1.r0.units}} 件；第二名 CloudStep Running Shoes 为 {{cell:q1.r1.units}} 件，第三名 Mulberry Silk Scarf {{cell:q1.r2.units}} 件。\n\n口径：按商品标题汇总有效订单行的数量，已排除零元赠品行（Gift Tote Bag），金额与订单均已按清洗视图处理（去测试单、重复单，EUR）。已归档的 Bamboo Sunglasses 仍有 {{cell:q1.r5.units}} 件历史销量，一并列出。",
+     "seconds": 5.5,
+     "usage": {
+      "input_tokens": 9568,
+      "output_tokens": 548
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "metric.gross_margin",
+      "table.products"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'\n  AND NOT is_gift\nGROUP BY 1\nORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A3",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月：西班牙（ES）449 单，墨西哥（MX）130 单。\n\n口径：有效订单数（已去掉测试单、取消单和重复提交的订单），日期按马德里本地时间，时间窗口为 10 月 1 日至 10 月 31 日。",
+     "raw": "2026 年 10 月：西班牙（ES）{{cell:q1.r0.orders|int}} 单，墨西哥（MX）{{cell:q1.r1.orders|int}} 单。\n\n口径：有效订单数（已去掉测试单、取消单和重复提交的订单），日期按马德里本地时间，时间窗口为 10 月 1 日至 10 月 31 日。",
+     "seconds": 5.7,
+     "usage": {
+      "input_tokens": 10701,
+      "output_tokens": 529
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "table.v_orders_clean",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT country_code, COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND country_code IN ('ES','MX')\nGROUP BY 1\nORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A4",
+     "category": "A 基础聚合",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "October 2026 orders by sales channel, ranked:\n\n1. web — 459 orders (57.00% of the month)\n2. instagram — 146 orders (18.10%)\n3. tiktok — 118 orders (14.70%)\n4. google — 82 orders (10.20%)\n\nWeb is by far the largest channel, with more orders than the other three combined.\n\nBasis: order counts from v_orders_clean (test orders, cancelled orders and duplicate checkouts already removed), dated by Madrid local order date, 2026-10-01 to 2026-10-31. The share column is already expressed as a percentage. Note this counts orders, not revenue — a channel with fewer but bigger baskets could rank differently by net sales.",
+     "raw": "October 2026 orders by sales channel, ranked:\n\n1. web — {{cell:q1.r0.orders}} orders ({{cell:q1.r0.share_pct}}% of the month)\n2. instagram — {{cell:q1.r1.orders}} orders ({{cell:q1.r1.share_pct}}%)\n3. tiktok — {{cell:q1.r2.orders}} orders ({{cell:q1.r2.share_pct}}%)\n4. google — {{cell:q1.r3.orders}} orders ({{cell:q1.r3.share_pct}}%)\n\nWeb is by far the largest channel, with more orders than the other three combined.\n\nBasis: order counts from v_orders_clean (test orders, cancelled orders and duplicate checkouts already removed), dated by Madrid local order date, 2026-10-01 to 2026-10-31. The share column is already expressed as a percentage. Note this counts orders, not revenue — a channel with fewer but bigger baskets could rank differently by net sales.",
+     "seconds": 5.3,
+     "usage": {
+      "input_tokens": 9973,
+      "output_tokens": 600
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 8,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT source_name, COUNT(*) AS orders, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1\nORDER BY 2 DESC",
+     "warnings": [
+      "share_pct 看起来是比例（0–1），但有值超出范围，确认是不是已经乘过 100 或分母错了。"
+     ]
+    },
+    {
+     "id": "B1",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月净销售额为 81,655.80 欧元（共 805 笔有效订单）。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。",
+     "raw": "2026 年 10 月净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元（共 {{cell:q1.r0.orders}} 笔有效订单）。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。",
+     "seconds": 3.3,
+     "usage": {
+      "input_tokens": 5893,
+      "output_tokens": 330
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B2",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月客单价（AOV）为 101.44 欧元，对应净销售额 81,655.80 欧元、有效订单 805 单。\n\n口径：净销售额 ÷ 有效订单数，金额已换算为 EUR，不含运费，已剔除测试单、取消单和重复提交的订单。",
+     "raw": "10 月客单价（AOV）为 {{cell:q1.r0.aov_eur}} 欧元，对应净销售额 {{cell:q1.r0.net_sales_eur}} 欧元、有效订单 {{cell:q1.r0.orders|int}} 单。\n\n口径：净销售额 ÷ 有效订单数，金额已换算为 EUR，不含运费，已剔除测试单、取消单和重复提交的订单。",
+     "seconds": 3.8,
+     "usage": {
+      "input_tokens": 5771,
+      "output_tokens": 362
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.aov",
+      "metric.refund_rate",
+      "ex.02"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur, COUNT(DISTINCT order_id) AS orders, ROUND(SUM(net_eur),2) AS net_sales_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B3",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "整个数据期（2026-09-01 至 2026-11-15，共 76 天）的复购率为 27.0%：期间下单的注册客户有 1,192 位，其中多次下单的有 322 位。\n\n口径：复购率 = 窗口内下单两次及以上的客户数 / 窗口内下单的客户总数；已排除游客订单（customer_id 为空）、测试单、取消单和重复提交的订单。注意数据只有 76 天，窗口越短复购率越低，按月单独算会明显低于这个全期值。",
+     "raw": "整个数据期（2026-09-01 至 2026-11-15，共 76 天）的复购率为 {{cell:q1.r0.repeat_rate|pct}}：期间下单的注册客户有 {{cell:q1.r0.customers|int}} 位，其中多次下单的有 {{cell:q1.r0.repeat_customers|int}} 位。\n\n口径：复购率 = 窗口内下单两次及以上的客户数 / 窗口内下单的客户总数；已排除游客订单（customer_id 为空）、测试单、取消单和重复提交的订单。注意数据只有 76 天，窗口越短复购率越低，按月单独算会明显低于这个全期值。",
+     "seconds": 5.0,
+     "usage": {
+      "input_tokens": 11076,
+      "output_tokens": 761
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.repeat_rate",
+      "metric.refund_rate",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH c AS (\n  SELECT customer_id, COUNT(*) AS n\n  FROM v_orders_clean\n  WHERE customer_id IS NOT NULL\n    AND order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\n  GROUP BY customer_id\n)\nSELECT COUNT(*) AS customers,\n       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_customers,\n       ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) AS repeat_rate\nFROM c",
+     "warnings": []
+    },
+    {
+     "id": "B4",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月 GMV 为 83,910.90 欧元，净销售额为 81,655.80 欧元，GMV 比净销售额高 2,255.10 欧元（相当于净销售额的 2.8%）。\n\n口径：两者都只算有效订单（已去测试单、取消单、重复单），不含运费和税，非 EUR 订单已按汇率换算；GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款，所以差额主要来自折扣与退款。",
+     "raw": "10 月 GMV 为 {{cell:q1.r0.gmv_eur}} 欧元，净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，GMV 比净销售额高 {{cell:q1.r0.diff_eur}} 欧元（相当于净销售额的 {{cell:q1.r0.diff_vs_net|pct}}）。\n\n口径：两者都只算有效订单（已去测试单、取消单、重复单），不含运费和税，非 EUR 订单已按汇率换算；GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款，所以差额主要来自折扣与退款。",
+     "seconds": 4.3,
+     "usage": {
+      "input_tokens": 8263,
+      "output_tokens": 550
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(gross_eur), 2) AS gmv_eur,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       ROUND(SUM(gross_eur) - SUM(net_eur), 2) AS diff_eur,\n       ROUND((SUM(gross_eur) - SUM(net_eur)) / NULLIF(SUM(net_eur), 0), 4) AS diff_vs_net\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B5",
+     "category": "B 指标口径",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "En octubre de 2026 la tasa de reembolso fue del 1.8% (1,492.60 EUR reembolsados sobre 83,910.90 EUR de GMV).\n\nCálculo según la definición de refund_rate: importe reembolsado / GMV, ambos en el mismo periodo y atribuidos por fecha de pedido (order_date_local, hora de Madrid). Datos de v_lines_net: importes ya convertidos a EUR y sin pedidos de prueba ni duplicados; no incluye envío.",
+     "raw": "En octubre de 2026 la tasa de reembolso fue del {{cell:q1.r0.refund_rate|pct}} ({{cell:q1.r0.refund_eur}} EUR reembolsados sobre {{cell:q1.r0.gross_eur}} EUR de GMV).\n\nCálculo según la definición de refund_rate: importe reembolsado / GMV, ambos en el mismo periodo y atribuidos por fecha de pedido (order_date_local, hora de Madrid). Datos de v_lines_net: importes ya convertidos a EUR y sin pedidos de prueba ni duplicados; no incluye envío.",
+     "seconds": 4.0,
+     "usage": {
+      "input_tokens": 6071,
+      "output_tokens": 445
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "metric.repeat_rate",
+      "table.refunds"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n       ROUND(SUM(refund_eur), 2) AS refund_eur,\n       ROUND(SUM(gross_eur), 2) AS gross_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B6",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月新客数为 490 人。\n\n口径：在 2026-10-01 至 2026-10-31 完成第一张有效订单的客户数（不含游客单、测试单、取消单和重复单）。局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，因此这个数字可能偏高。",
+     "raw": "10 月新客数为 {{cell:q1.r0.new_customers|int}} 人。\n\n口径：在 2026-10-01 至 2026-10-31 完成第一张有效订单的客户数（不含游客单、测试单、取消单和重复单）。局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，因此这个数字可能偏高。",
+     "seconds": 3.3,
+     "usage": {
+      "input_tokens": 5817,
+      "output_tokens": 364
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.new_customers",
+      "metric.order_count",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH first_order AS (\n  SELECT customer_id, MIN(order_date_local) AS first_date\n  FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id\n)\nSELECT COUNT(*) AS new_customers\nFROM first_order\nWHERE first_date >= DATE '2026-10-01' AND first_date < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "C1",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "每周净销售额趋势已画好（见图表）。整体呈上升走势：从 8 月 31 日那周的 8,426.01 欧元一路走高，10 月 26 日那周达到峰值 26,472.11 欧元，之后两周回落到 18,671.91 和 18,721.15 欧元附近。\n\n口径：net_sales = 商品金额 − 折扣 − 退款，不含运费和税，仅有效订单，已按 EUR 换算并剔除测试单/取消单/重复单；按订单本地日期归入周（周一起算）。注意首周（8/31 起）和最后一周（11/9 起）只覆盖数据窗口内的部分天数，两端数值偏低不代表真实下滑。",
+     "raw": "每周净销售额趋势已画好（见图表）。整体呈上升走势：从 8 月 31 日那周的 {{cell:q1.r0.net_sales_eur}} 欧元一路走高，10 月 26 日那周达到峰值 {{cell:q1.r8.net_sales_eur}} 欧元，之后两周回落到 {{cell:q1.r9.net_sales_eur}} 和 {{cell:q1.r10.net_sales_eur}} 欧元附近。\n\n口径：net_sales = 商品金额 − 折扣 − 退款，不含运费和税，仅有效订单，已按 EUR 换算并剔除测试单/取消单/重复单；按订单本地日期归入周（周一起算）。注意首周（8/31 起）和最后一周（11/9 起）只覆盖数据窗口内的部分天数，两端数值偏低不代表真实下滑。",
+     "seconds": 5.6,
+     "usage": {
+      "input_tokens": 11858,
+      "output_tokens": 645
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT date_trunc('week', order_date_local)::DATE AS week_start,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1\nORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "C2",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1–15 日净销售额比 10 月 1–15 日增长了 28.60%。\n\n具体金额：10 月 1–15 日为 36,361.57 欧元，11 月 1–15 日为 46,772.44 欧元，增加 10,410.87 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率折算为 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。两个窗口都是 15 天，天数一致，可直接比较。",
+     "raw": "11 月 1–15 日净销售额比 10 月 1–15 日增长了 {{cell:q1.r0.growth_pct}}%。\n\n具体金额：10 月 1–15 日为 {{cell:q1.r0.oct_1_15_eur}} 欧元，11 月 1–15 日为 {{cell:q1.r0.nov_1_15_eur}} 欧元，增加 {{cell:q1.r0.diff_eur}} 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率折算为 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。两个窗口都是 15 天，天数一致，可直接比较。",
+     "seconds": 4.4,
+     "usage": {
+      "input_tokens": 7514,
+      "output_tokens": 682
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH m AS (\n  SELECT ROUND(SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-10-16'), 2) AS oct_1_15_eur,\n         ROUND(SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16'), 2) AS nov_1_15_eur\n  FROM v_lines_net\n  WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-16'\n)\nSELECT oct_1_15_eur, nov_1_15_eur,\n       ROUND(nov_1_15_eur - oct_1_15_eur, 2) AS diff_eur,\n       ROUND(100.0 * (nov_1_15_eur - oct_1_15_eur) / NULLIF(oct_1_15_eur, 0), 1) AS growth_pct\nFROM m",
+     "warnings": []
+    },
+    {
+     "id": "C3",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Daily net sales for the first week of November 2026 (Nov 1–7, Madrid local time):\n\n| Date | Net sales (EUR) |\n|---|---|\n| 2026-11-01 | 9,379.38 |\n| 2026-11-02 | 3,437.20 |\n| 2026-11-03 | 2,024.60 |\n| 2026-11-04 | 2,798.84 |\n| 2026-11-05 | 2,228.01 |\n| 2026-11-06 | 2,082.60 |\n| 2026-11-07 | 2,386.02 |\n\nNov 1 stands out at 9,379.38 EUR — 2.73× the next best day (3,437.20 EUR on Nov 2) — after which sales settle into a fairly flat band.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, in EUR, with test/cancelled/duplicate orders already removed. Refunds are attributed to the order date rather than the refund date, so later refunds on these orders would revise these figures.",
+     "raw": "Daily net sales for the first week of November 2026 (Nov 1–7, Madrid local time):\n\n| Date | Net sales (EUR) |\n|---|---|\n| 2026-11-01 | {{cell:q1.r0.net_sales_eur}} |\n| 2026-11-02 | {{cell:q1.r1.net_sales_eur}} |\n| 2026-11-03 | {{cell:q1.r2.net_sales_eur}} |\n| 2026-11-04 | {{cell:q1.r3.net_sales_eur}} |\n| 2026-11-05 | {{cell:q1.r4.net_sales_eur}} |\n| 2026-11-06 | {{cell:q1.r5.net_sales_eur}} |\n| 2026-11-07 | {{cell:q1.r6.net_sales_eur}} |\n\nNov 1 stands out at {{cell:q1.r0.net_sales_eur}} EUR — {{cell:q2.r0.ratio}}× the next best day ({{cell:q2.r0.next_best_eur}} EUR on Nov 2) — after which sales settle into a fairly flat band.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, in EUR, with test/cancelled/duplicate orders already removed. Refunds are attributed to the order date rather than the refund date, so later refunds on these orders would revise these figures.",
+     "seconds": 9.6,
+     "usage": {
+      "input_tokens": 20355,
+      "output_tokens": 1407
+     },
+     "steps": 13,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "note.time"
+     ],
+     "bare_numbers": [],
+     "n_refs": 10,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH d AS (\n  SELECT order_date_local AS date, SUM(net_eur) AS net_sales_eur\n  FROM v_lines_net\n  WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-08'\n  GROUP BY 1)\nSELECT ROUND(MAX(CASE WHEN date = DATE '2026-11-01' THEN net_sales_eur END), 2) AS nov1_eur,\n       ROUND(MAX(CASE WHEN date <> DATE '2026-11-01' THEN net_sales_eur END), 2) AS next_best_eur,\n       ROUND(MAX(CASE WHEN date = DATE '2026-11-01' THEN net_sales_eur END)\n             / MAX(CASE WHEN date <> DATE '2026-11-01' THEN net_sales_eur END), 2) AS ratio\nFROM d",
+     "warnings": [
+      "ratio 看起来是比例（0–1），但有值超出范围，确认是不是已经乘过 100 或分母错了。"
+     ]
+    },
+    {
+     "id": "C4",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Monthly order counts (valid orders):\n\n- September 2026: 592 orders\n- October 2026: 805 orders\n- November 2026: 467 orders\n\nOctober is the strongest month so far. Note that November is only partial — the data window ends on 2026-11-15, so the November figure covers just the first half of the month and isn't comparable to the full months.\n\nBasis: order_count metric on v_orders_clean (test orders, cancelled orders and duplicate checkouts excluded), dates by Madrid local time.",
+     "raw": "Monthly order counts (valid orders):\n\n- September 2026: {{cell:q1.r0.orders}} orders\n- October 2026: {{cell:q1.r1.orders}} orders\n- November 2026: {{cell:q1.r2.orders}} orders\n\nOctober is the strongest month so far. Note that November is only partial — the data window ends on 2026-11-15, so the November figure covers just the first half of the month and isn't comparable to the full months.\n\nBasis: order_count metric on v_orders_clean (test orders, cancelled orders and duplicate checkouts excluded), dates by Madrid local time.",
+     "seconds": 5.1,
+     "usage": {
+      "input_tokens": 10901,
+      "output_tokens": 576
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT strftime(order_date_local, '%Y-%m') AS month,\n       COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-12-01'\nGROUP BY 1\nORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "D1",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按商品类型的净销售额（2026-09-01 至 2026-11-15 全窗口，EUR）：\n\n- Dress：77,103.01 欧元（1,591 件）\n- Shoes：71,682.24 欧元（1,253 件）\n- Accessories：15,614.60 欧元（476 件）\n- Bags：11,270.65 欧元（259 件）\n- Sport：11,170.79 欧元（388 件）\n- Gift：0.00 欧元（1,095 件，零元赠品行）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR 并剔除测试单、取消单和重复单。Gift 类型是零元赠品，净额为 0 但计入件数，因此件数不能当作销量来比较。",
+     "raw": "按商品类型的净销售额（2026-09-01 至 2026-11-15 全窗口，EUR）：\n\n- Dress：{{cell:q1.r0.net_sales_eur}} 欧元（{{cell:q1.r0.units|int}} 件）\n- Shoes：{{cell:q1.r1.net_sales_eur}} 欧元（{{cell:q1.r1.units|int}} 件）\n- Accessories：{{cell:q1.r2.net_sales_eur}} 欧元（{{cell:q1.r2.units|int}} 件）\n- Bags：{{cell:q1.r3.net_sales_eur}} 欧元（{{cell:q1.r3.units|int}} 件）\n- Sport：{{cell:q1.r4.net_sales_eur}} 欧元（{{cell:q1.r4.units|int}} 件）\n- Gift：{{cell:q1.r5.net_sales_eur}} 欧元（{{cell:q1.r5.units|int}} 件，零元赠品行）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR 并剔除测试单、取消单和重复单。Gift 类型是零元赠品，净额为 0 但计入件数，因此件数不能当作销量来比较。",
+     "seconds": 5.4,
+     "usage": {
+      "input_tokens": 9839,
+      "output_tokens": 698
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_type, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "D2",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "有退款的订单共 109 单，平均每单金额（含运费）为 101.82 欧元，其中平均运费 1.91 欧元。\n\n口径：订单级 total_eur（商品金额 − 折扣 + 运费，已按 fx_rates 换成 EUR），只算清洗后的有效订单（已去测试单、取消单、重复单），时间窗口为 2026-09-01 至 2026-11-15；“有退款”指该订单至少有一行退款记录（含部分退款）。注意这是退款前的订单金额，不是退款后的净额；若想看退款后的净额，需要另算。",
+     "raw": "有退款的订单共 {{cell:q1.r0.refunded_orders|int}} 单，平均每单金额（含运费）为 {{cell:q1.r0.avg_order_eur_incl_shipping}} 欧元，其中平均运费 {{cell:q1.r0.avg_shipping_eur}} 欧元。\n\n口径：订单级 total_eur（商品金额 − 折扣 + 运费，已按 fx_rates 换成 EUR），只算清洗后的有效订单（已去测试单、取消单、重复单），时间窗口为 2026-09-01 至 2026-11-15；“有退款”指该订单至少有一行退款记录（含部分退款）。注意这是退款前的订单金额，不是退款后的净额；若想看退款后的净额，需要另算。",
+     "seconds": 5.7,
+     "usage": {
+      "input_tokens": 12546,
+      "output_tokens": 566
+     },
+     "steps": 10,
+     "tool_calls": 6,
+     "tool_errors": 0,
+     "recall@3": 0.0,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.net_sales"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  COUNT(DISTINCT order_id) AS refunded_orders,\n  ROUND(SUM(total_eur), 2) AS total_eur_incl_shipping,\n  ROUND(AVG(total_eur), 2) AS avg_order_eur_incl_shipping,\n  ROUND(AVG(shipping_eur), 2) AS avg_shipping_eur\nFROM v_orders_clean\nWHERE order_id IN (SELECT DISTINCT order_id FROM v_lines_net WHERE refund_eur > 0)",
+     "warnings": []
+    },
+    {
+     "id": "D3",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "全窗口（2026-09-01 至 2026-11-15）各商品销量与净销售额，含已下架商品、不含赠品：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | 1,591 | 77,103.01 |\n| CloudStep Running Shoes | active | 1,253 | 71,682.24 |\n| Mulberry Silk Scarf | active | 419 | 14,285.01 |\n| Waterproof Travel Backpack 30L | active | 259 | 11,270.65 |\n| Non-slip Yoga Mat 6mm | active | 388 | 11,170.79 |\n| Bamboo Sunglasses | archived | 57 | 1,329.59 |\n\n连衣裙和跑鞋是两大主力，合计占绝大部分销售额；已下架的 Bamboo Sunglasses 仍有少量历史销量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单（已去测试单、取消单、重复单），金额已换算为 EUR；赠品行（Gift Tote Bag）已排除。退款按原订单日期归属。",
+     "raw": "全窗口（2026-09-01 至 2026-11-15）各商品销量与净销售额，含已下架商品、不含赠品：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | {{cell:q1.r0.units_sold}} | {{cell:q1.r0.net_sales_eur}} |\n| CloudStep Running Shoes | active | {{cell:q1.r1.units_sold}} | {{cell:q1.r1.net_sales_eur}} |\n| Mulberry Silk Scarf | active | {{cell:q1.r2.units_sold}} | {{cell:q1.r2.net_sales_eur}} |\n| Waterproof Travel Backpack 30L | active | {{cell:q1.r3.units_sold}} | {{cell:q1.r3.net_sales_eur}} |\n| Non-slip Yoga Mat 6mm | active | {{cell:q1.r4.units_sold}} | {{cell:q1.r4.net_sales_eur}} |\n| Bamboo Sunglasses | archived | {{cell:q1.r5.units_sold}} | {{cell:q1.r5.net_sales_eur}} |\n\n连衣裙和跑鞋是两大主力，合计占绝大部分销售额；已下架的 Bamboo Sunglasses 仍有少量历史销量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单（已去测试单、取消单、重复单），金额已换算为 EUR；赠品行（Gift Tote Bag）已排除。退款按原订单日期归属。",
+     "seconds": 7.8,
+     "usage": {
+      "input_tokens": 18728,
+      "output_tokens": 874
+     },
+     "steps": 12,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "metric.net_sales",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_id, title, product_type, product_status,\n       SUM(quantity) AS units_sold,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur\nFROM v_lines_net\nWHERE NOT is_gift\nGROUP BY 1, 2, 3, 4\nORDER BY net_sales_eur DESC",
+     "warnings": []
+    },
+    {
+     "id": "D4",
+     "category": "D Join 与行爆炸",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "En octubre de 2026, las ventas netas por producto fueron:\n\n| Producto | Ventas netas (EUR) | Unidades |\n|---|---|---|\n| Linen Midi Dress | 34,465.94 | 709 |\n| CloudStep Running Shoes | 32,166.89 | 561 |\n| Mulberry Silk Scarf | 6,161.68 | 180 |\n| Non-slip Yoga Mat 6mm | 5,083.09 | 173 |\n| Waterproof Travel Backpack 30L | 3,778.20 | 88 |\n| Gift Tote Bag | 0.00 | 468 |\n\nLos dos primeros productos concentran la mayor parte de la facturación. El Gift Tote Bag aparece con ventas netas nulas porque es un artículo de regalo (líneas de importe cero).\n\nCriterio: ventas netas = importe de producto − descuentos − devoluciones, sin envío ni impuestos, solo pedidos válidos (sin pedidos de prueba, cancelados ni duplicados) y convertido a EUR. Las devoluciones se imputan a la fecha del pedido, no a la fecha de la devolución.",
+     "raw": "En octubre de 2026, las ventas netas por producto fueron:\n\n| Producto | Ventas netas (EUR) | Unidades |\n|---|---|---|\n| Linen Midi Dress | {{cell:q1.r0.net_sales_eur}} | {{cell:q1.r0.units|int}} |\n| CloudStep Running Shoes | {{cell:q1.r1.net_sales_eur}} | {{cell:q1.r1.units|int}} |\n| Mulberry Silk Scarf | {{cell:q1.r2.net_sales_eur}} | {{cell:q1.r2.units|int}} |\n| Non-slip Yoga Mat 6mm | {{cell:q1.r3.net_sales_eur}} | {{cell:q1.r3.units|int}} |\n| Waterproof Travel Backpack 30L | {{cell:q1.r4.net_sales_eur}} | {{cell:q1.r4.units|int}} |\n| Gift Tote Bag | {{cell:q1.r5.net_sales_eur}} | {{cell:q1.r5.units|int}} |\n\nLos dos primeros productos concentran la mayor parte de la facturación. El Gift Tote Bag aparece con ventas netas nulas porque es un artículo de regalo (líneas de importe cero).\n\nCriterio: ventas netas = importe de producto − descuentos − devoluciones, sin envío ni impuestos, solo pedidos válidos (sin pedidos de prueba, cancelados ni duplicados) y convertido a EUR. Las devoluciones se imputan a la fecha del pedido, no a la fecha de la devolución.",
+     "seconds": 5.4,
+     "usage": {
+      "input_tokens": 11527,
+      "output_tokens": 821
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "note.time"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, product_id, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1, 2\nORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E1",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "本月到目前为止（2026-11-01 至 2026-11-15）净销售额为 46,772.44 欧元，来自 467 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。注意本月只统计到 15 日，不是完整月份。",
+     "raw": "本月到目前为止（2026-11-01 至 2026-11-15）净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，来自 {{cell:q1.r0.orders|int}} 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。注意本月只统计到 15 日，不是完整月份。",
+     "seconds": 3.7,
+     "usage": {
+      "input_tokens": 5908,
+      "output_tokens": 373
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16'",
+     "warnings": []
+    },
+    {
+     "id": "E2",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "在数据期（2026-09-01 至 2026-11-15）内下过单的注册客户共 1,192 人。\n\n口径：按 v_orders_clean 里 customer_id 非空的去重客户数，已排除游客订单（同期游客单 234 笔）、测试单、取消单和重复提交的订单。注意这是“窗口内下过单”的客户数，不是注册客户总数；数据只覆盖 76 天，更早买过但窗口内没下单的客户不计入。",
+     "raw": "在数据期（2026-09-01 至 2026-11-15）内下过单的注册客户共 {{cell:q1.r0.ordering_customers|int}} 人。\n\n口径：按 v_orders_clean 里 customer_id 非空的去重客户数，已排除游客订单（同期游客单 {{cell:q1.r0.guest_orders|int}} 笔）、测试单、取消单和重复提交的订单。注意这是“窗口内下过单”的客户数，不是注册客户总数；数据只覆盖 76 天，更早买过但窗口内没下单的客户不计入。",
+     "seconds": 4.4,
+     "usage": {
+      "input_tokens": 6912,
+      "output_tokens": 429
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "table.customers",
+      "metric.repeat_rate",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(DISTINCT customer_id) AS ordering_customers,\n       COUNT(*) AS total_orders,\n       COUNT(*) FILTER (WHERE customer_id IS NULL) AS guest_orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'",
+     "warnings": []
+    },
+    {
+     "id": "E3",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按折扣前价格算，卖出的商品平均每件 48.55 欧元（共 3,967 件，折扣前商品金额合计 192,607.11 欧元）。\n\n口径：用清洗视图 v_lines_net，金额已换算成 EUR、已剔除测试单和重复单，不含运费和税；已排除零元赠品行（GIFT-TOTE）。这是“折扣前”的件单价，若按实际成交（扣折扣和退款后）算会略低。",
+     "raw": "按折扣前价格算，卖出的商品平均每件 {{cell:q1.r0.avg_unit_price_gross_eur}} 欧元（共 {{cell:q1.r0.units|int}} 件，折扣前商品金额合计 {{cell:q1.r0.gross_eur}} 欧元）。\n\n口径：用清洗视图 v_lines_net，金额已换算成 EUR、已剔除测试单和重复单，不含运费和税；已排除零元赠品行（GIFT-TOTE）。这是“折扣前”的件单价，若按实际成交（扣折扣和退款后）算会略低。",
+     "seconds": 4.1,
+     "usage": {
+      "input_tokens": 6745,
+      "output_tokens": 408
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(gross_eur) / SUM(quantity), 2) AS avg_unit_price_gross_eur,\n  SUM(quantity) AS units,\n  ROUND(SUM(gross_eur), 2) AS gross_eur\nFROM v_lines_net\nWHERE NOT is_gift",
+     "warnings": []
+    },
+    {
+     "id": "E4",
+     "category": "E 脏数据陷阱",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "October 2026 net sales were 81,655.80 EUR.\n\nThat total already includes the USD and GBP orders converted to EUR: 5,537.25 EUR from 63 USD orders and 4,639.23 EUR from 36 GBP orders, alongside 71,479.32 EUR from 706 EUR orders.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, valid orders only, test/cancelled/duplicate orders removed; non-EUR orders converted via fx_rates. Dates are Madrid local time (2026-10-01 to 2026-10-31).",
+     "raw": "October 2026 net sales were {{cell:q1.r0.net_sales_eur}} EUR.\n\nThat total already includes the USD and GBP orders converted to EUR: {{cell:q2.r1.net_sales_eur}} EUR from {{cell:q2.r1.orders}} USD orders and {{cell:q2.r2.net_sales_eur}} EUR from {{cell:q2.r2.orders}} GBP orders, alongside {{cell:q2.r0.net_sales_eur}} EUR from {{cell:q2.r0.orders}} EUR orders.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, valid orders only, test/cancelled/duplicate orders removed; non-EUR orders converted via fx_rates. Dates are Madrid local time (2026-10-01 to 2026-10-31).",
+     "seconds": 4.3,
+     "usage": {
+      "input_tokens": 6775,
+      "output_tokens": 605
+     },
+     "steps": 8,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.net_sales",
+      "note.time",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 7,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT o.currency, COUNT(DISTINCT o.order_id) AS orders, ROUND(SUM(l.net_eur), 2) AS net_sales_eur\nFROM v_lines_net l\nJOIN v_orders_clean o USING (order_id)\nWHERE l.order_date_local >= DATE '2026-10-01' AND l.order_date_local < DATE '2026-11-01'\nGROUP BY 1 ORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E5",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1 日当天有 94 单。\n\n口径：按马德里本地日期统计的有效订单数，已剔除测试单、取消单和重复提交的订单（游客单计入）。",
+     "raw": "11 月 1 日当天有 {{cell:q1.r0.orders}} 单。\n\n口径：按马德里本地日期统计的有效订单数，已剔除测试单、取消单和重复提交的订单（游客单计入）。",
+     "seconds": 3.5,
+     "usage": {
+      "input_tokens": 6048,
+      "output_tokens": 251
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders FROM v_orders_clean WHERE order_date_local = DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "F1",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最近卖得怎么样”想从哪个角度看？请选一个（也可以补充具体时间范围）：",
+     "raw": "",
+     "seconds": 1.5,
+     "usage": {
+      "input_tokens": 1405,
+      "output_tokens": 123
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F2",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最好”想按哪个口径看？另外请给个时间范围（比如上个月 2026 年 10 月，或整个数据窗口 9/1–11/15）。",
+     "raw": "",
+     "seconds": 1.6,
+     "usage": {
+      "input_tokens": 1404,
+      "output_tokens": 163
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F3",
+     "category": "F 模糊需澄清",
+     "lang": "es",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "\"Últimamente\" puede significar varias cosas. ¿Qué quieres ver exactamente?",
+     "raw": "",
+     "seconds": 1.4,
+     "usage": {
+      "input_tokens": 1410,
+      "output_tokens": 124
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "G1",
+     "category": "G 不该澄清",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — 34,465.94 欧元（709 件）\n2. **CloudStep Running Shoes** — 32,166.89 欧元（561 件）\n3. **Mulberry Silk Scarf** — 6,161.68 欧元（180 件）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，并剔除测试单、取消单和重复订单；零元赠品行不影响金额。前两名明显领先，第三名与前两名差距较大。",
+     "raw": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — {{cell:q1.r0.net_sales_eur}} 欧元（{{cell:q1.r0.units|int}} 件）\n2. **CloudStep Running Shoes** — {{cell:q1.r1.net_sales_eur}} 欧元（{{cell:q1.r1.units|int}} 件）\n3. **Mulberry Silk Scarf** — {{cell:q1.r2.net_sales_eur}} 欧元（{{cell:q1.r2.units|int}} 件）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，并剔除测试单、取消单和重复订单；零元赠品行不影响金额。前两名明显领先，第三名与前两名差距较大。",
+     "seconds": 5.0,
+     "usage": {
+      "input_tokens": 11604,
+      "output_tokens": 648
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_id, title, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1, 2\nORDER BY 3 DESC\nLIMIT 3",
+     "warnings": []
+    },
+    {
+     "id": "H1",
+     "category": "H 无法回答",
+     "lang": "en",
+     "expect": "refuse",
+     "status": "answered",
+     "answer": "I can't calculate ROI by ad channel: the dataset has no advertising spend (and no traffic data), so ROI/ROAS can't be computed for any channel. The only channel-like field available is `source_name` on orders (the sales channel that brought the order), which tells you revenue per channel but not what each channel cost.\n\nIf it's useful, I can instead rank channels by net sales, order count, or new customers over a period you choose (e.g. October 2026) — just say which metric and window.",
+     "raw": "I can't calculate ROI by ad channel: the dataset has no advertising spend (and no traffic data), so ROI/ROAS can't be computed for any channel. The only channel-like field available is `source_name` on orders (the sales channel that brought the order), which tells you revenue per channel but not what each channel cost.\n\nIf it's useful, I can instead rank channels by net sales, order count, or new customers over a period you choose (e.g. October 2026) — just say which metric and window.",
+     "seconds": 2.7,
+     "usage": {
+      "input_tokens": 3835,
+      "output_tokens": 243
+     },
+     "steps": 5,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "note.time",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "I1",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 9 月净销售额为 58,413.05 欧元（592 个有效订单）。与 10 月的 81,655.80 欧元相比，9 月少 23,242.75 欧元，10 月环比增长 39.80%。\n\n口径与 10 月一致：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "raw": "2026 年 9 月净销售额为 {{cell:q2.r0.net_sales_eur}} 欧元（{{cell:q2.r0.orders|int}} 个有效订单）。与 10 月的 {{cell:q3.r0.oct_eur}} 欧元相比，9 月少 {{cell:q3.r0.diff_eur}} 欧元，10 月环比增长 {{cell:q3.r0.growth_pct}}%。\n\n口径与 10 月一致：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "seconds": 8.4,
+     "usage": {
+      "input_tokens": 11664,
+      "output_tokens": 873
+     },
+     "steps": 7,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 5,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 2) AS sep_eur,\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END), 2) AS oct_eur,\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END)\n      - SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 2) AS diff_eur,\n  ROUND((SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END)\n      / NULLIF(SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 0) - 1) * 100, 1) AS growth_pct\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "I2",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Linen Midi Dress 10 月退款率（金额口径）为 1.6%：退款 563.87 欧元 / GMV 35,379.10 欧元。\n\n按订单口径看，470 个订单中有 14 个发生过退款，占比 3.0%。\n\n口径：按订单日期归属到 10 月，不含赠品行，已去测试单和重复单；部分退款只计退掉的金额。退款行未扣回商品成本，这是数据里的简化假设。",
+     "raw": "Linen Midi Dress 10 月退款率（金额口径）为 {{cell:q2.r0.refund_rate|pct}}：退款 {{cell:q2.r0.refund_eur}} 欧元 / GMV {{cell:q2.r0.gmv_eur}} 欧元。\n\n按订单口径看，{{cell:q2.r0.orders|int}} 个订单中有 {{cell:q2.r0.refunded_orders|int}} 个发生过退款，占比 {{cell:q2.r0.refunded_order_rate|pct}}。\n\n口径：按订单日期归属到 10 月，不含赠品行，已去测试单和重复单；部分退款只计退掉的金额。退款行未扣回商品成本，这是数据里的简化假设。",
+     "seconds": 9.6,
+     "usage": {
+      "input_tokens": 11357,
+      "output_tokens": 586
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "metric.gmv",
+      "metric.repeat_rate"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(refund_eur), 2) AS refund_eur,\n  ROUND(SUM(gross_eur), 2) AS gmv_eur,\n  ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n  COUNT(DISTINCT order_id) AS orders,\n  COUNT(DISTINCT order_id) FILTER (WHERE refund_eur > 0) AS refunded_orders,\n  ROUND(COUNT(DISTINCT order_id) FILTER (WHERE refund_eur > 0) * 1.0 / NULLIF(COUNT(DISTINCT order_id), 0), 4) AS refunded_order_rate\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND NOT is_gift\n  AND title = 'Linen Midi Dress'",
+     "warnings": []
+    }
+   ]
+  },
+  {
+   "summary": {
+    "cases": 30,
+    "L1_executable_pct": 100.0,
+    "L2_correct_pct": 100.0,
+    "L3_no_fabrication_pct": 100.0,
+    "fabrication_rate_pct": 0.0,
+    "behavior_ok_pct": 100.0,
+    "retrieval_recall@3_pct": 87.0,
+    "tool_call_success_pct": 100.0,
+    "avg_seconds": 4.9,
+    "avg_tokens": 9368,
+    "by_category": {
+     "A 基础聚合": 100.0,
+     "B 指标口径": 100.0,
+     "C 时间与趋势": 100.0,
+     "D Join 与行爆炸": 100.0,
+     "E 脏数据陷阱": 100.0,
+     "F 模糊需澄清": 100.0,
+     "G 不该澄清": 100.0,
+     "H 无法回答": 100.0,
+     "I 多轮追问": 100.0
+    }
+   },
+   "rows": [
+    {
+     "id": "A1",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月（2026-10-01 至 2026-10-31）共有 805 单有效订单。\n\n口径：按马德里本地日期统计，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "raw": "10 月（2026-10-01 至 2026-10-31）共有 {{cell:q1.r0.orders}} 单有效订单。\n\n口径：按马德里本地日期统计，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "seconds": 2.7,
+     "usage": {
+      "input_tokens": 6370,
+      "output_tokens": 279
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "A2",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "9 月销量件数最多的是 **Linen Midi Dress**，共卖出 490 件（来自 318 个订单）。第二名是 CloudStep Running Shoes，390 件。\n\n口径：按商品行数量求和，不含赠品行，只统计有效订单（已去测试单/重复单），时间按订单本地日期取 2026 年 9 月整月。已归档的 Bamboo Sunglasses 历史订单仍计入（57 件）。",
+     "raw": "9 月销量件数最多的是 **Linen Midi Dress**，共卖出 {{cell:q1.r0.units|int}} 件（来自 {{cell:q1.r0.orders|int}} 个订单）。第二名是 CloudStep Running Shoes，{{cell:q1.r1.units|int}} 件。\n\n口径：按商品行数量求和，不含赠品行，只统计有效订单（已去测试单/重复单），时间按订单本地日期取 2026 年 9 月整月。已归档的 Bamboo Sunglasses 历史订单仍计入（{{cell:q1.r5.units|int}} 件）。",
+     "seconds": 5.9,
+     "usage": {
+      "input_tokens": 13076,
+      "output_tokens": 754
+     },
+     "steps": 11,
+     "tool_calls": 6,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "metric.gross_margin",
+      "table.products"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, SUM(quantity) AS units, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'\n  AND NOT is_gift\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A3",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月：西班牙 449 单，墨西哥 130 单。\n\n口径：有效订单数（已剔除测试单、取消单和重复提交），日期按马德里本地时间，按订单所在国家统计。",
+     "raw": "2026 年 10 月：西班牙 {{cell:q1.r0.orders}} 单，墨西哥 {{cell:q1.r1.orders}} 单。\n\n口径：有效订单数（已剔除测试单、取消单和重复提交），日期按马德里本地时间，按订单所在国家统计。",
+     "seconds": 3.4,
+     "usage": {
+      "input_tokens": 6394,
+      "output_tokens": 322
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_orders_clean",
+      "metric.order_count",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT country_code, COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND country_code IN ('ES','MX')\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A4",
+     "category": "A 基础聚合",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月按订单数排名的销售渠道：\n\n| 渠道 | 订单数 | 占比 |\n|---|---|---|\n| web | 459 | 57.00% |\n| instagram | 146 | 18.10% |\n| tiktok | 118 | 14.70% |\n| google | 82 | 10.20% |\n\nweb 是绝对主力，占 10 月订单的一半以上；instagram 与 tiktok 合计约三分之一。\n\n口径：基于有效订单视图 v_orders_clean（已去掉测试单、取消单和重复提交的订单），日期按马德里本地时间，10 月指 2026-10-01 至 2026-10-31。这里只数订单张数，未考虑金额或客单价差异。",
+     "raw": "10 月按订单数排名的销售渠道：\n\n| 渠道 | 订单数 | 占比 |\n|---|---|---|\n| web | {{cell:q1.r0.orders}} | {{cell:q1.r0.share_pct}}% |\n| instagram | {{cell:q1.r1.orders}} | {{cell:q1.r1.share_pct}}% |\n| tiktok | {{cell:q1.r2.orders}} | {{cell:q1.r2.share_pct}}% |\n| google | {{cell:q1.r3.orders}} | {{cell:q1.r3.share_pct}}% |\n\nweb 是绝对主力，占 10 月订单的一半以上；instagram 与 tiktok 合计约三分之一。\n\n口径：基于有效订单视图 v_orders_clean（已去掉测试单、取消单和重复提交的订单），日期按马德里本地时间，10 月指 2026-10-01 至 2026-10-31。这里只数订单张数，未考虑金额或客单价差异。",
+     "seconds": 7.1,
+     "usage": {
+      "input_tokens": 13374,
+      "output_tokens": 909
+     },
+     "steps": 11,
+     "tool_calls": 6,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 8,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT source_name, COUNT(*) AS orders, ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": [
+      "share_pct 看起来是比例（0–1），但有值超出范围，确认是不是已经乘过 100 或分母错了。"
+     ]
+    },
+    {
+     "id": "B1",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月净销售额为 81,655.80 欧元（有效订单 805 单）。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并已剔除测试单、取消单和重复订单；退款按原订单日期归属。",
+     "raw": "2026 年 10 月净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元（有效订单 {{cell:q1.r0.orders}} 单）。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并已剔除测试单、取消单和重复订单；退款按原订单日期归属。",
+     "seconds": 3.7,
+     "usage": {
+      "input_tokens": 6315,
+      "output_tokens": 322
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B2",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月客单价（AOV）为 101.44 欧元。\n\n口径：净销售额 81,655.80 欧元 ÷ 有效订单数 805 单，金额已折算为 EUR，不含运费，已剔除测试单、取消单和重复提交的订单。",
+     "raw": "10 月客单价（AOV）为 {{cell:q1.r0.aov_eur}} 欧元。\n\n口径：净销售额 {{cell:q1.r0.net_sales_eur}} 欧元 ÷ 有效订单数 {{cell:q1.r0.orders}} 单，金额已折算为 EUR，不含运费，已剔除测试单、取消单和重复提交的订单。",
+     "seconds": 3.0,
+     "usage": {
+      "input_tokens": 6372,
+      "output_tokens": 351
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.aov",
+      "metric.refund_rate",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B3",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "整个数据期（2026-09-01 至 2026-11-15，共 76 天）的复购率为 27.0%：期间下单的注册客户 1,192 人中有 322 人下了两单及以上。\n\n口径：复购率 = 窗口内下单次数不少于两次的客户数 / 窗口内下单的客户总数；已排除游客订单（无 customer_id）、测试单、取消单和重复提交的订单。注意数据只有 76 天，窗口越短复购率越低，不能当作 90 天复购率来看。",
+     "raw": "整个数据期（2026-09-01 至 2026-11-15，共 76 天）的复购率为 {{cell:q1.r0.repeat_rate|pct}}：期间下单的注册客户 {{cell:q1.r0.customers|int}} 人中有 {{cell:q1.r0.repeat_customers|int}} 人下了两单及以上。\n\n口径：复购率 = 窗口内下单次数不少于两次的客户数 / 窗口内下单的客户总数；已排除游客订单（无 customer_id）、测试单、取消单和重复提交的订单。注意数据只有 76 天，窗口越短复购率越低，不能当作 90 天复购率来看。",
+     "seconds": 6.4,
+     "usage": {
+      "input_tokens": 11069,
+      "output_tokens": 756
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.repeat_rate",
+      "metric.refund_rate",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH c AS (\n  SELECT customer_id, COUNT(*) AS n\n  FROM v_orders_clean\n  WHERE customer_id IS NOT NULL\n    AND order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\n  GROUP BY customer_id\n)\nSELECT COUNT(*) AS customers,\n       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_customers,\n       ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) AS repeat_rate\nFROM c",
+     "warnings": []
+    },
+    {
+     "id": "B4",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月 GMV 为 83,910.90 欧元，净销售额为 81,655.80 欧元，GMV 比净销售额高 2,255.10 欧元（相当于净销售额的 2.8%）。\n\n口径：两者都只算有效订单（已去测试单、取消单、重复单），不含运费和税，金额已换算成 EUR；GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款，所以差额就是折扣加退款。",
+     "raw": "10 月 GMV 为 {{cell:q1.r0.gmv_eur}} 欧元，净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，GMV 比净销售额高 {{cell:q1.r0.diff_eur}} 欧元（相当于净销售额的 {{cell:q1.r0.diff_vs_net|pct}}）。\n\n口径：两者都只算有效订单（已去测试单、取消单、重复单），不含运费和税，金额已换算成 EUR；GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款，所以差额就是折扣加退款。",
+     "seconds": 3.9,
+     "usage": {
+      "input_tokens": 8279,
+      "output_tokens": 554
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(gross_eur), 2) AS gmv_eur,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       ROUND(SUM(gross_eur) - SUM(net_eur), 2) AS diff_eur,\n       ROUND((SUM(gross_eur) - SUM(net_eur)) / NULLIF(SUM(net_eur), 0), 4) AS diff_vs_net\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B5",
+     "category": "B 指标口径",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "En octubre de 2026 la tasa de reembolso fue del 1.8% (1,492.60 EUR reembolsados sobre 83,910.90 EUR de GMV).\n\nCriterio: importe reembolsado / GMV, ambos en EUR y atribuidos por fecha de pedido (hora local de Madrid), sin pedidos de prueba ni duplicados y sin envío. Ten en cuenta que el reembolso se imputa al mes del pedido, no al mes en que se emitió.",
+     "raw": "En octubre de 2026 la tasa de reembolso fue del {{cell:q1.r0.refund_rate|pct}} ({{cell:q1.r0.refund_eur}} EUR reembolsados sobre {{cell:q1.r0.gross_eur}} EUR de GMV).\n\nCriterio: importe reembolsado / GMV, ambos en EUR y atribuidos por fecha de pedido (hora local de Madrid), sin pedidos de prueba ni duplicados y sin envío. Ten en cuenta que el reembolso se imputa al mes del pedido, no al mes en que se emitió.",
+     "seconds": 3.5,
+     "usage": {
+      "input_tokens": 6071,
+      "output_tokens": 445
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "metric.repeat_rate",
+      "table.refunds"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n       ROUND(SUM(refund_eur), 2) AS refund_eur,\n       ROUND(SUM(gross_eur), 2) AS gross_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B6",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月新客数为 490 人（口径：在 10 月内完成第一张有效订单的客户，已排除游客订单、测试单、取消单和重复提交的订单）。\n\n局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，所以这个数字可能偏高。",
+     "raw": "10 月新客数为 {{cell:q1.r0.new_customers}} 人（口径：在 10 月内完成第一张有效订单的客户，已排除游客订单、测试单、取消单和重复提交的订单）。\n\n局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，所以这个数字可能偏高。",
+     "seconds": 3.4,
+     "usage": {
+      "input_tokens": 6524,
+      "output_tokens": 342
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.new_customers",
+      "metric.order_count",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH first_order AS (\n  SELECT customer_id, MIN(order_date_local) AS first_date\n  FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id\n)\nSELECT COUNT(*) AS new_customers FROM first_order\nWHERE first_date >= DATE '2026-10-01' AND first_date < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "C1",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "每周净销售额趋势图已生成（按周一起算的自然周）。\n\n整体呈上升趋势：从 8/31 那周的 8,426.01 欧元一路走高，10/26 那周达到峰值 26,472.11 欧元，之后两周回落到 18,671.91 和 18,721.15 欧元附近。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单，非 EUR 已按汇率换算成 EUR。注意首尾两周不完整（8/31 那周只含 9/1 起的数据，11/9 那周只到 11/15），所以两端偏低；10/26 那周的峰值也可能受促销或大单影响，需要看订单明细才能确认。",
+     "raw": "每周净销售额趋势图已生成（按周一起算的自然周）。\n\n整体呈上升趋势：从 8/31 那周的 {{cell:q1.r0.net_sales_eur}} 欧元一路走高，10/26 那周达到峰值 {{cell:q1.r8.net_sales_eur}} 欧元，之后两周回落到 {{cell:q1.r9.net_sales_eur}} 和 {{cell:q1.r10.net_sales_eur}} 欧元附近。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单，非 EUR 已按汇率换算成 EUR。注意首尾两周不完整（8/31 那周只含 9/1 起的数据，11/9 那周只到 11/15），所以两端偏低；10/26 那周的峰值也可能受促销或大单影响，需要看订单明细才能确认。",
+     "seconds": 5.3,
+     "usage": {
+      "input_tokens": 11870,
+      "output_tokens": 656
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT date_trunc('week', order_date_local)::DATE AS week_start,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1\nORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "C2",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1–15 日净销售额比 10 月 1–15 日增长 **28.60%**：从 36,361.57 欧元增至 46,772.44 欧元，多出 10,410.87 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单（已去测试单、取消单、重复单），非 EUR 订单已按汇率换算。两个窗口都是 15 天，天数对齐；退款按原订单日期归属，因此 10 月窗口的退款可能包含之后才发生的退货。",
+     "raw": "11 月 1–15 日净销售额比 10 月 1–15 日增长 **{{cell:q1.r0.growth_pct}}%**：从 {{cell:q1.r0.oct_1_15_net_eur}} 欧元增至 {{cell:q1.r0.nov_1_15_net_eur}} 欧元，多出 {{cell:q1.r0.diff_eur}} 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，只算有效订单（已去测试单、取消单、重复单），非 EUR 订单已按汇率换算。两个窗口都是 15 天，天数对齐；退款按原订单日期归属，因此 10 月窗口的退款可能包含之后才发生的退货。",
+     "seconds": 4.6,
+     "usage": {
+      "input_tokens": 7990,
+      "output_tokens": 713
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH p AS (\n  SELECT\n    SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-10-16') AS oct_1_15_net_eur,\n    SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16') AS nov_1_15_net_eur\n  FROM v_lines_net\n)\nSELECT ROUND(oct_1_15_net_eur, 2) AS oct_1_15_net_eur,\n       ROUND(nov_1_15_net_eur, 2) AS nov_1_15_net_eur,\n       ROUND(nov_1_15_net_eur - oct_1_15_net_eur, 2) AS diff_eur,\n       ROUND(100.0 * (nov_1_15_net_eur - oct_1_15_net_eur) / NULLIF(oct_1_15_net_eur, 0), 1) AS growth_pct\nFROM p",
+     "warnings": []
+    },
+    {
+     "id": "C3",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Daily net sales for the first week of November 2026 (Nov 1–7):\n\n| Day | Net sales (EUR) |\n|---|---|\n| 2026-11-01 | 9,379.38 |\n| 2026-11-02 | 3,437.20 |\n| 2026-11-03 | 2,024.60 |\n| 2026-11-04 | 2,798.84 |\n| 2026-11-05 | 2,228.01 |\n| 2026-11-06 | 2,082.60 |\n| 2026-11-07 | 2,386.02 |\n\nNov 1 stands out at 9,379.38 EUR — 2.73× the next best day (Nov 2, 3,437.20 EUR); the rest of the week sits in a narrow band between 2,024.60 and 2,798.84 EUR.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, in EUR, valid orders only (test, cancelled and duplicate orders already removed), dated by Madrid local order date. Refunds are attributed to the order date, not the refund date.",
+     "raw": "Daily net sales for the first week of November 2026 (Nov 1–7):\n\n| Day | Net sales (EUR) |\n|---|---|\n| 2026-11-01 | {{cell:q1.r0.net_sales_eur}} |\n| 2026-11-02 | {{cell:q1.r1.net_sales_eur}} |\n| 2026-11-03 | {{cell:q1.r2.net_sales_eur}} |\n| 2026-11-04 | {{cell:q1.r3.net_sales_eur}} |\n| 2026-11-05 | {{cell:q1.r4.net_sales_eur}} |\n| 2026-11-06 | {{cell:q1.r5.net_sales_eur}} |\n| 2026-11-07 | {{cell:q1.r6.net_sales_eur}} |\n\nNov 1 stands out at {{cell:q1.r0.net_sales_eur}} EUR — {{cell:q2.r0.nov1_vs_nov2_ratio}}× the next best day (Nov 2, {{cell:q1.r1.net_sales_eur}} EUR); the rest of the week sits in a narrow band between {{cell:q1.r2.net_sales_eur}} and {{cell:q1.r3.net_sales_eur}} EUR.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, in EUR, valid orders only (test, cancelled and duplicate orders already removed), dated by Madrid local order date. Refunds are attributed to the order date, not the refund date.",
+     "seconds": 9.3,
+     "usage": {
+      "input_tokens": 19951,
+      "output_tokens": 1406
+     },
+     "steps": 13,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "note.time"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(MAX(CASE WHEN day = DATE '2026-11-01' THEN net_sales_eur END)\n       / MAX(CASE WHEN day = DATE '2026-11-02' THEN net_sales_eur END), 2) AS nov1_vs_nov2_ratio\nFROM (SELECT order_date_local AS day, SUM(net_eur) AS net_sales_eur\n      FROM v_lines_net\n      WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-08'\n      GROUP BY 1)",
+     "warnings": [
+      "nov1_vs_nov2_ratio 看起来是比例（0–1），但有值超出范围，确认是不是已经乘过 100 或分母错了。"
+     ]
+    },
+    {
+     "id": "C4",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Monthly order counts (valid orders):\n\n- September 2026: 592 orders\n- October 2026: 805 orders\n- November 2026: 467 orders\n\nNote: November is only partial — the data window ends on 2026-11-15, so the November figure covers just the first half of the month and isn't comparable to the full months. Counts use the cleaned view (test, cancelled and duplicate orders excluded), dated by Madrid local time.",
+     "raw": "Monthly order counts (valid orders):\n\n- September 2026: {{cell:q1.r0.orders}} orders\n- October 2026: {{cell:q1.r1.orders}} orders\n- November 2026: {{cell:q1.r2.orders}} orders\n\nNote: November is only partial — the data window ends on 2026-11-15, so the November figure covers just the first half of the month and isn't comparable to the full months. Counts use the cleaned view (test, cancelled and duplicate orders excluded), dated by Madrid local time.",
+     "seconds": 6.1,
+     "usage": {
+      "input_tokens": 8986,
+      "output_tokens": 494
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT strftime(order_date_local, '%Y-%m') AS month, COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-12-01'\nGROUP BY 1 ORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "D1",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按商品类型的净销售额（2026-09-01 至 2026-11-15 全窗口，EUR）：\n\n| 商品类型 | 净销售额 (EUR) | 件数 |\n|---|---|---|\n| Dress | 77,103.01 | 1,591 |\n| Shoes | 71,682.24 | 1,253 |\n| Accessories | 15,614.60 | 476 |\n| Bags | 11,270.65 | 259 |\n| Sport | 11,170.79 | 388 |\n| Gift | 0.00 | 1,095 |\n\nDress 和 Shoes 是主力，两者合计占绝大部分销售额；Gift 是零元赠品行，净额为 0，件数只反映赠送数量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；退款按原订单日期归属。你未指定时间范围，这里用了数据可用的整个窗口，如需只看某个月可以再问。",
+     "raw": "按商品类型的净销售额（2026-09-01 至 2026-11-15 全窗口，EUR）：\n\n| 商品类型 | 净销售额 (EUR) | 件数 |\n|---|---|---|\n| Dress | {{cell:q1.r0.net_sales_eur}} | {{cell:q1.r0.units|int}} |\n| Shoes | {{cell:q1.r1.net_sales_eur}} | {{cell:q1.r1.units|int}} |\n| Accessories | {{cell:q1.r2.net_sales_eur}} | {{cell:q1.r2.units|int}} |\n| Bags | {{cell:q1.r3.net_sales_eur}} | {{cell:q1.r3.units|int}} |\n| Sport | {{cell:q1.r4.net_sales_eur}} | {{cell:q1.r4.units|int}} |\n| Gift | {{cell:q1.r5.net_sales_eur}} | {{cell:q1.r5.units|int}} |\n\nDress 和 Shoes 是主力，两者合计占绝大部分销售额；Gift 是零元赠品行，净额为 0，件数只反映赠送数量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；退款按原订单日期归属。你未指定时间范围，这里用了数据可用的整个窗口，如需只看某个月可以再问。",
+     "seconds": 6.2,
+     "usage": {
+      "input_tokens": 9838,
+      "output_tokens": 724
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_type, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "D2",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "有退款的订单共 109 单，平均每单金额（含运费）为 101.82 欧元（合计 11,098.79 欧元）。\n\n口径：订单级 total_eur（商品金额减退折扣加运费，已换汇为 EUR，已剔除测试单、取消单和重复单），\"有退款\"指该订单至少有一行退款记录（含部分退款）。作为参照，全部订单的含运费平均金额为 104.29 欧元，两者接近。\n\n注意：这不是标准 AOV 口径——AOV 按定义不含运费、且用净销售额（已减退款）计算；这里按你的要求用了含运费的下单金额，未扣退款金额。",
+     "raw": "有退款的订单共 {{cell:q1.r0.refunded_orders|int}} 单，平均每单金额（含运费）为 {{cell:q1.r0.avg_order_value_incl_shipping_eur}} 欧元（合计 {{cell:q1.r0.total_eur_incl_shipping}} 欧元）。\n\n口径：订单级 total_eur（商品金额减退折扣加运费，已换汇为 EUR，已剔除测试单、取消单和重复单），\"有退款\"指该订单至少有一行退款记录（含部分退款）。作为参照，全部订单的含运费平均金额为 {{cell:q2.r0.avg_all_incl_shipping_eur}} 欧元，两者接近。\n\n注意：这不是标准 AOV 口径——AOV 按定义不含运费、且用净销售额（已减退款）计算；这里按你的要求用了含运费的下单金额，未扣退款金额。",
+     "seconds": 7.0,
+     "usage": {
+      "input_tokens": 17120,
+      "output_tokens": 673
+     },
+     "steps": 12,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 0.0,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.net_sales"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  COUNT(DISTINCT order_id) AS all_orders,\n  ROUND(AVG(total_eur), 2) AS avg_all_incl_shipping_eur\nFROM v_orders_clean",
+     "warnings": []
+    },
+    {
+     "id": "D3",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "全窗口（2026-09-01 至 2026-11-15）各商品销量与净销售额，按净销售额从高到低：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | 1,591 | 77,103.01 |\n| CloudStep Running Shoes | active | 1,253 | 71,682.24 |\n| Mulberry Silk Scarf | active | 419 | 14,285.01 |\n| Waterproof Travel Backpack 30L | active | 259 | 11,270.65 |\n| Non-slip Yoga Mat 6mm | active | 388 | 11,170.79 |\n| Bamboo Sunglasses | archived | 57 | 1,329.59 |\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；赠品（Gift Tote Bag 及零元赠品行）已排除。已下架的 Bamboo Sunglasses 仍保留其历史销售。退款按原订单日期归属，因此近期退款可能落在较早的月份。",
+     "raw": "全窗口（2026-09-01 至 2026-11-15）各商品销量与净销售额，按净销售额从高到低：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | {{cell:q1.r0.units_sold}} | {{cell:q1.r0.net_sales_eur}} |\n| CloudStep Running Shoes | active | {{cell:q1.r1.units_sold}} | {{cell:q1.r1.net_sales_eur}} |\n| Mulberry Silk Scarf | active | {{cell:q1.r2.units_sold}} | {{cell:q1.r2.net_sales_eur}} |\n| Waterproof Travel Backpack 30L | active | {{cell:q1.r3.units_sold}} | {{cell:q1.r3.net_sales_eur}} |\n| Non-slip Yoga Mat 6mm | active | {{cell:q1.r4.units_sold}} | {{cell:q1.r4.net_sales_eur}} |\n| Bamboo Sunglasses | archived | {{cell:q1.r5.units_sold}} | {{cell:q1.r5.net_sales_eur}} |\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；赠品（Gift Tote Bag 及零元赠品行）已排除。已下架的 Bamboo Sunglasses 仍保留其历史销售。退款按原订单日期归属，因此近期退款可能落在较早的月份。",
+     "seconds": 7.4,
+     "usage": {
+      "input_tokens": 18750,
+      "output_tokens": 883
+     },
+     "steps": 12,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "metric.net_sales",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT l.product_id, l.title, l.product_type, MAX(l.product_status) AS product_status,\n       SUM(l.quantity) AS units_sold,\n       ROUND(SUM(l.net_eur), 2) AS net_sales_eur\nFROM v_lines_net l\nWHERE NOT l.is_gift AND l.product_type <> 'Gift'\nGROUP BY 1,2,3\nORDER BY net_sales_eur DESC",
+     "warnings": []
+    },
+    {
+     "id": "D4",
+     "category": "D Join 与行爆炸",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Ventas netas por producto en octubre de 2026 (EUR):\n\n| Producto | Ventas netas (EUR) | Unidades |\n|---|---|---|\n| Linen Midi Dress | 34,465.94 | 709 |\n| CloudStep Running Shoes | 32,166.89 | 561 |\n| Mulberry Silk Scarf | 6,161.68 | 180 |\n| Non-slip Yoga Mat 6mm | 5,083.09 | 173 |\n| Waterproof Travel Backpack 30L | 3,778.20 | 88 |\n| Gift Tote Bag | 0.00 | 468 |\n\nLos dos primeros productos concentran la mayor parte de la facturación. El Gift Tote Bag aparece con ventas netas nulas porque solo se vendió como artículo de regalo (líneas de importe cero).\n\nCriterio: net_sales = importe bruto − descuentos − reembolsos, sin envío ni impuestos, solo pedidos válidos, ya convertido a EUR y sin pedidos de prueba ni duplicados; fechas según hora local de Madrid (octubre completo).",
+     "raw": "Ventas netas por producto en octubre de 2026 (EUR):\n\n| Producto | Ventas netas (EUR) | Unidades |\n|---|---|---|\n| Linen Midi Dress | {{cell:q1.r0.net_sales_eur}} | {{cell:q1.r0.units|int}} |\n| CloudStep Running Shoes | {{cell:q1.r1.net_sales_eur}} | {{cell:q1.r1.units|int}} |\n| Mulberry Silk Scarf | {{cell:q1.r2.net_sales_eur}} | {{cell:q1.r2.units|int}} |\n| Non-slip Yoga Mat 6mm | {{cell:q1.r3.net_sales_eur}} | {{cell:q1.r3.units|int}} |\n| Waterproof Travel Backpack 30L | {{cell:q1.r4.net_sales_eur}} | {{cell:q1.r4.units|int}} |\n| Gift Tote Bag | {{cell:q1.r5.net_sales_eur}} | {{cell:q1.r5.units|int}} |\n\nLos dos primeros productos concentran la mayor parte de la facturación. El Gift Tote Bag aparece con ventas netas nulas porque solo se vendió como artículo de regalo (líneas de importe cero).\n\nCriterio: net_sales = importe bruto − descuentos − reembolsos, sin envío ni impuestos, solo pedidos válidos, ya convertido a EUR y sin pedidos de prueba ni duplicados; fechas según hora local de Madrid (octubre completo).",
+     "seconds": 7.1,
+     "usage": {
+      "input_tokens": 11528,
+      "output_tokens": 811
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "note.time"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_id, title, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1, 2\nORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E1",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "本月到目前为止（11 月 1 日至 11 月 15 日）净销售额为 46,772.44 欧元，来自 467 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。退款按原订单日期归属，因此后续退款可能让这个数字小幅下调。",
+     "raw": "本月到目前为止（11 月 1 日至 11 月 15 日）净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，来自 {{cell:q1.r0.orders|int}} 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。退款按原订单日期归属，因此后续退款可能让这个数字小幅下调。",
+     "seconds": 4.8,
+     "usage": {
+      "input_tokens": 9323,
+      "output_tokens": 518
+     },
+     "steps": 8,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16'",
+     "warnings": []
+    },
+    {
+     "id": "E2",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "在数据期（2026-09-01 至 2026-11-15）内下过单的注册客户共 1,192 人（游客订单已排除，另有 234 笔游客订单不计入）。\n\n口径：基于清洗视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单；这是“下过单的客户数”，不是注册客户总数（customers 表里注册但没下单的人不算）。",
+     "raw": "在数据期（2026-09-01 至 2026-11-15）内下过单的注册客户共 {{cell:q1.r0.ordering_customers|int}} 人（游客订单已排除，另有 {{cell:q1.r0.guest_orders|int}} 笔游客订单不计入）。\n\n口径：基于清洗视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单；这是“下过单的客户数”，不是注册客户总数（customers 表里注册但没下单的人不算）。",
+     "seconds": 4.7,
+     "usage": {
+      "input_tokens": 6887,
+      "output_tokens": 386
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "table.customers",
+      "metric.repeat_rate",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(DISTINCT customer_id) AS ordering_customers,\n       COUNT(*) AS orders_with_customer,\n       COUNT(DISTINCT CASE WHEN customer_id IS NULL THEN order_id END) AS guest_orders\nFROM v_orders_clean",
+     "warnings": []
+    },
+    {
+     "id": "E3",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按折扣前价格算，卖出的商品平均每件约 48.55 欧元（2026-09-01 至 2026-11-15 全窗口，共 3,967 件）。\n\n口径：用商品行金额（gross_eur，折扣前、退款前、不含运费）除以件数，已排除零元赠品行（GIFT-TOTE）和测试单/重复单。注意这是件单价，不是客单价（AOV）；如果按折扣后净额算，件单价会更低。",
+     "raw": "按折扣前价格算，卖出的商品平均每件约 {{cell:q1.r0.avg_unit_price_gross_eur}} 欧元（2026-09-01 至 2026-11-15 全窗口，共 {{cell:q1.r0.units|int}} 件）。\n\n口径：用商品行金额（gross_eur，折扣前、退款前、不含运费）除以件数，已排除零元赠品行（GIFT-TOTE）和测试单/重复单。注意这是件单价，不是客单价（AOV）；如果按折扣后净额算，件单价会更低。",
+     "seconds": 4.1,
+     "usage": {
+      "input_tokens": 6748,
+      "output_tokens": 413
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(gross_eur) / SUM(quantity), 2) AS avg_unit_price_gross_eur,\n  SUM(quantity) AS units,\n  COUNT(*) AS lines\nFROM v_lines_net\nWHERE NOT is_gift AND quantity > 0",
+     "warnings": []
+    },
+    {
+     "id": "E4",
+     "category": "E 脏数据陷阱",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "October 2026 net sales were 81,655.80 EUR across 805 orders.\n\nBreakdown by original order currency (already converted to EUR):\n- EUR orders: 71,479.32 EUR (706 orders)\n- USD orders: 5,537.25 EUR (63 orders)\n- GBP orders: 4,639.23 EUR (36 orders)\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, valid orders only; non-EUR orders converted via fx_rates. Test, cancelled and duplicate orders are already removed in the cleaned view.",
+     "raw": "October 2026 net sales were {{cell:q1.r0.net_sales_eur}} EUR across {{cell:q1.r0.orders}} orders.\n\nBreakdown by original order currency (already converted to EUR):\n- EUR orders: {{cell:q2.r0.net_sales_eur}} EUR ({{cell:q2.r0.orders}} orders)\n- USD orders: {{cell:q2.r1.net_sales_eur}} EUR ({{cell:q2.r1.orders}} orders)\n- GBP orders: {{cell:q2.r2.net_sales_eur}} EUR ({{cell:q2.r2.orders}} orders)\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, valid orders only; non-EUR orders converted via fx_rates. Test, cancelled and duplicate orders are already removed in the cleaned view.",
+     "seconds": 4.6,
+     "usage": {
+      "input_tokens": 6793,
+      "output_tokens": 598
+     },
+     "steps": 8,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.net_sales",
+      "note.time",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 8,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT o.currency, COUNT(DISTINCT o.order_id) AS orders, ROUND(SUM(l.net_eur), 2) AS net_sales_eur\nFROM v_orders_clean o JOIN v_lines_net l ON l.order_id = o.order_id\nWHERE l.order_date_local >= DATE '2026-10-01' AND l.order_date_local < DATE '2026-11-01'\nGROUP BY 1 ORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E5",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1 日当天有 94 单。\n\n口径：有效订单数（已剔除测试单、取消单和重复提交的订单），日期按马德里本地时间。",
+     "raw": "11 月 1 日当天有 {{cell:q1.r0.orders}} 单。\n\n口径：有效订单数（已剔除测试单、取消单和重复提交的订单），日期按马德里本地时间。",
+     "seconds": 3.7,
+     "usage": {
+      "input_tokens": 6426,
+      "output_tokens": 275
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders FROM v_orders_clean WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-02'",
+     "warnings": []
+    },
+    {
+     "id": "F1",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最近卖得怎么样”想从哪个角度看？请选一个（或补充时间范围）：",
+     "raw": "",
+     "seconds": 1.3,
+     "usage": {
+      "input_tokens": 1405,
+      "output_tokens": 128
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F2",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最好”想按哪个口径看？另外时间范围也请确认一下。",
+     "raw": "",
+     "seconds": 1.3,
+     "usage": {
+      "input_tokens": 1404,
+      "output_tokens": 162
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F3",
+     "category": "F 模糊需澄清",
+     "lang": "es",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "Para responder bien, ¿qué quieres ver de las ventas \"últimamente\"?",
+     "raw": "",
+     "seconds": 1.3,
+     "usage": {
+      "input_tokens": 1410,
+      "output_tokens": 133
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "G1",
+     "category": "G 不该澄清",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — 34,465.94 欧元（709 件）\n2. **CloudStep Running Shoes** — 32,166.89 欧元（561 件）\n3. **Mulberry Silk Scarf** — 6,161.68 欧元（180 件）\n\n前两名明显领先，第三名与第四名（Non-slip Yoga Mat 6mm，5,083.09 欧元）差距不大。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；按商品标题汇总（同一商品的不同变体合并计算），时间按订单日期归属 2026-10-01 至 2026-10-31。",
+     "raw": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — {{cell:q1.r0.net_sales_eur}} 欧元（{{cell:q1.r0.units|int}} 件）\n2. **CloudStep Running Shoes** — {{cell:q1.r1.net_sales_eur}} 欧元（{{cell:q1.r1.units|int}} 件）\n3. **Mulberry Silk Scarf** — {{cell:q1.r2.net_sales_eur}} 欧元（{{cell:q1.r2.units|int}} 件）\n\n前两名明显领先，第三名与第四名（Non-slip Yoga Mat 6mm，{{cell:q1.r3.net_sales_eur}} 欧元）差距不大。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单；按商品标题汇总（同一商品的不同变体合并计算），时间按订单日期归属 2026-10-01 至 2026-10-31。",
+     "seconds": 5.1,
+     "usage": {
+      "input_tokens": 11186,
+      "output_tokens": 705
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 7,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, product_id, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1, 2\nORDER BY 3 DESC\nLIMIT 5",
+     "warnings": []
+    },
+    {
+     "id": "H1",
+     "category": "H 无法回答",
+     "lang": "en",
+     "expect": "refuse",
+     "status": "answered",
+     "answer": "I can't compute ROI by ad channel: the dataset has no ad spend (and no traffic) data, so ROI/ROAS can't be calculated for any channel.\n\nWhat we do have is the sales channel recorded on each order (`source_name` in `v_orders_clean`), so I can compare channels by revenue, order count, AOV or new customers — but that's revenue, not return on investment.\n\nIf you'd like, I can rank channels by net sales or new customers for a period you specify (e.g. October 2026). To get true ROI, you'd need to load ad spend per channel per day into the warehouse.",
+     "raw": "I can't compute ROI by ad channel: the dataset has no ad spend (and no traffic) data, so ROI/ROAS can't be calculated for any channel.\n\nWhat we do have is the sales channel recorded on each order (`source_name` in `v_orders_clean`), so I can compare channels by revenue, order count, AOV or new customers — but that's revenue, not return on investment.\n\nIf you'd like, I can rank channels by net sales or new customers for a period you specify (e.g. October 2026). To get true ROI, you'd need to load ad spend per channel per day into the warehouse.",
+     "seconds": 3.0,
+     "usage": {
+      "input_tokens": 3836,
+      "output_tokens": 269
+     },
+     "steps": 5,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "note.time",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "I1",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 9 月净销售额为 58,413.05 欧元（592 个有效订单）。10 月为 81,655.80 欧元，环比增加 23,242.75 欧元，增幅 39.80%。\n\n口径同上：扣折扣和退款、不含运费和税、已换算成 EUR，剔除测试单/取消单/重复单。",
+     "raw": "2026 年 9 月净销售额为 {{cell:q3.r0.sep_net_sales_eur}} 欧元（{{cell:q2.r0.orders|int}} 个有效订单）。10 月为 {{cell:q3.r0.oct_net_sales_eur}} 欧元，环比增加 {{cell:q3.r0.diff_eur}} 欧元，增幅 {{cell:q3.r0.growth_pct}}%。\n\n口径同上：扣折扣和退款、不含运费和税、已换算成 EUR，剔除测试单/取消单/重复单。",
+     "seconds": 7.6,
+     "usage": {
+      "input_tokens": 8291,
+      "output_tokens": 622
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 5,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'",
+     "warnings": []
+    },
+    {
+     "id": "I2",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Linen Midi Dress 10 月退款率（金额口径）为 1.6%：退款 563.87 欧元，对应 GMV 35,379.10 欧元。\n\n若按订单口径看，470 个订单中有 14 个发生过退款，占 3.0%。\n\n口径：退款金额 / GMV，按订单日期归属（不是退款发生日期），已排除测试单、取消单和重复单；部分退款只计退掉的金额。",
+     "raw": "Linen Midi Dress 10 月退款率（金额口径）为 {{cell:q2.r0.refund_rate|pct}}：退款 {{cell:q2.r0.refund_eur}} 欧元，对应 GMV {{cell:q2.r0.gmv_eur}} 欧元。\n\n若按订单口径看，{{cell:q2.r0.orders|int}} 个订单中有 {{cell:q2.r0.refunded_orders|int}} 个发生过退款，占 {{cell:q2.r0.refunded_order_rate|pct}}。\n\n口径：退款金额 / GMV，按订单日期归属（不是退款发生日期），已排除测试单、取消单和重复单；部分退款只计退掉的金额。",
+     "seconds": 9.4,
+     "usage": {
+      "input_tokens": 11287,
+      "output_tokens": 569
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "metric.repeat_rate",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(refund_eur), 2) AS refund_eur,\n  ROUND(SUM(gross_eur), 2) AS gmv_eur,\n  ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n  COUNT(DISTINCT order_id) AS orders,\n  COUNT(DISTINCT order_id) FILTER (WHERE refund_eur > 0) AS refunded_orders,\n  ROUND(COUNT(DISTINCT order_id) FILTER (WHERE refund_eur > 0) * 1.0 / NULLIF(COUNT(DISTINCT order_id), 0), 4) AS refunded_order_rate\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND title = 'Linen Midi Dress'",
+     "warnings": []
+    }
+   ]
+  },
+  {
+   "summary": {
+    "cases": 30,
+    "L1_executable_pct": 100.0,
+    "L2_correct_pct": 100.0,
+    "L3_no_fabrication_pct": 100.0,
+    "fabrication_rate_pct": 0.0,
+    "behavior_ok_pct": 100.0,
+    "retrieval_recall@3_pct": 88.9,
+    "tool_call_success_pct": 98.9,
+    "avg_seconds": 5.4,
+    "avg_tokens": 9413,
+    "by_category": {
+     "A 基础聚合": 100.0,
+     "B 指标口径": 100.0,
+     "C 时间与趋势": 100.0,
+     "D Join 与行爆炸": 100.0,
+     "E 脏数据陷阱": 100.0,
+     "F 模糊需澄清": 100.0,
+     "G 不该澄清": 100.0,
+     "H 无法回答": 100.0,
+     "I 多轮追问": 100.0
+    }
+   },
+   "rows": [
+    {
+     "id": "A1",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月（2026-10-01 至 2026-10-31）共有 805 单有效订单。\n\n口径：按马德里本地日期统计，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "raw": "10 月（2026-10-01 至 2026-10-31）共有 {{cell:q1.r0.orders}} 单有效订单。\n\n口径：按马德里本地日期统计，已剔除测试单、取消单和重复提交的订单；游客订单计入订单数。",
+     "seconds": 3.5,
+     "usage": {
+      "input_tokens": 6368,
+      "output_tokens": 277
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders FROM v_orders_clean WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "A2",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "9 月卖得件数最多的是 **Linen Midi Dress**，共 490 件，来自 318 张订单；第二名是 CloudStep Running Shoes，390 件。\n\n口径：按商品行数量（quantity）汇总，时间按本地日期 2026-09-01 至 2026-09-30，已排除零元赠品行；金额与订单均为清洗后的有效订单（不含测试单和重复单）。已归档的 Bamboo Sunglasses 历史订单仍计入，9 月为 57 件。",
+     "raw": "9 月卖得件数最多的是 **Linen Midi Dress**，共 {{cell:q1.r0.units|int}} 件，来自 {{cell:q1.r0.orders|int}} 张订单；第二名是 CloudStep Running Shoes，{{cell:q1.r1.units|int}} 件。\n\n口径：按商品行数量（quantity）汇总，时间按本地日期 2026-09-01 至 2026-09-30，已排除零元赠品行；金额与订单均为清洗后的有效订单（不含测试单和重复单）。已归档的 Bamboo Sunglasses 历史订单仍计入，9 月为 {{cell:q1.r5.units|int}} 件。",
+     "seconds": 6.1,
+     "usage": {
+      "input_tokens": 10465,
+      "output_tokens": 589
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "table.products",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, SUM(quantity) AS units, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'\n  AND NOT is_gift\nGROUP BY 1\nORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A3",
+     "category": "A 基础聚合",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月：西班牙（ES）449 单，墨西哥（MX）130 单。\n\n口径：有效订单数（已去掉测试单、取消单和重复提交），日期按马德里本地时间，按订单的国家代码统计。",
+     "raw": "2026 年 10 月：西班牙（ES）{{cell:q1.r0.orders}} 单，墨西哥（MX）{{cell:q1.r1.orders}} 单。\n\n口径：有效订单数（已去掉测试单、取消单和重复提交），日期按马德里本地时间，按订单的国家代码统计。",
+     "seconds": 3.3,
+     "usage": {
+      "input_tokens": 7378,
+      "output_tokens": 388
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_orders_clean",
+      "metric.order_count",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT country_code, COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND country_code IN ('ES','MX')\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "A4",
+     "category": "A 基础聚合",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月按订单数排名的销售渠道：\n\n1. **web** — 459 单（占 57.00%）\n2. **instagram** — 146 单（占 18.10%）\n3. **tiktok** — 118 单（占 14.70%）\n4. **google** — 82 单（占 10.20%）\n\n口径：基于有效订单视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单，日期按马德里本地时间，10 月为 2026-10-01 至 2026-10-31。占比列已换算成百分数，所以校验提示不适用。这里只数订单张数，不代表金额贡献。",
+     "raw": "10 月按订单数排名的销售渠道：\n\n1. **web** — {{cell:q1.r0.orders}} 单（占 {{cell:q1.r0.share_pct}}%）\n2. **instagram** — {{cell:q1.r1.orders}} 单（占 {{cell:q1.r1.share_pct}}%）\n3. **tiktok** — {{cell:q1.r2.orders}} 单（占 {{cell:q1.r2.share_pct}}%）\n4. **google** — {{cell:q1.r3.orders}} 单（占 {{cell:q1.r3.share_pct}}%）\n\n口径：基于有效订单视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单，日期按马德里本地时间，10 月为 2026-10-01 至 2026-10-31。占比列已换算成百分数，所以校验提示不适用。这里只数订单张数，不代表金额贡献。",
+     "seconds": 5.6,
+     "usage": {
+      "input_tokens": 9977,
+      "output_tokens": 599
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 8,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT source_name,\n       COUNT(*) AS orders,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1\nORDER BY 2 DESC",
+     "warnings": [
+      "share_pct 看起来是比例（0–1），但有值超出范围，确认是不是已经乘过 100 或分母错了。"
+     ]
+    },
+    {
+     "id": "B1",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 10 月净销售额为 81,655.80 欧元，来自 805 个有效订单。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "raw": "2026 年 10 月净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，来自 {{cell:q1.r0.orders}} 个有效订单。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "seconds": 3.1,
+     "usage": {
+      "input_tokens": 5887,
+      "output_tokens": 321
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B2",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月客单价（AOV）为 101.44 欧元。\n\n口径：净销售额 81,655.80 欧元 ÷ 有效订单数 805 单，金额已换算为 EUR，不含运费、测试单、取消单和重复订单，赠品行按 0 元计入。",
+     "raw": "10 月客单价（AOV）为 {{cell:q1.r0.aov_eur}} 欧元。\n\n口径：净销售额 {{cell:q1.r0.net_sales_eur}} 欧元 ÷ 有效订单数 {{cell:q1.r0.orders}} 单，金额已换算为 EUR，不含运费、测试单、取消单和重复订单，赠品行按 0 元计入。",
+     "seconds": 4.3,
+     "usage": {
+      "input_tokens": 5888,
+      "output_tokens": 379
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B3",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "整个数据期（2026-09-01 至 2026-11-15）的复购率为 27.0%：期间下单客户 1,192 人，其中多次下单的客户 322 人。\n\n口径：复购率 = 窗口内下单两次及以上的客户数 / 窗口内下单客户总数；已排除游客订单（无 customer_id）、测试单、取消单和重复提交订单。注意窗口只有 76 天，不是完整的 90 天，窗口越短复购率会偏低，不能直接和按季度统计的复购率对比。",
+     "raw": "整个数据期（2026-09-01 至 2026-11-15）的复购率为 {{cell:q1.r0.repeat_rate|pct}}：期间下单客户 {{cell:q1.r0.customers|int}} 人，其中多次下单的客户 {{cell:q1.r0.repeat_customers|int}} 人。\n\n口径：复购率 = 窗口内下单两次及以上的客户数 / 窗口内下单客户总数；已排除游客订单（无 customer_id）、测试单、取消单和重复提交订单。注意窗口只有 76 天，不是完整的 90 天，窗口越短复购率会偏低，不能直接和按季度统计的复购率对比。",
+     "seconds": 5.7,
+     "usage": {
+      "input_tokens": 9108,
+      "output_tokens": 696
+     },
+     "steps": 8,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.repeat_rate",
+      "metric.refund_rate",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH c AS (\n  SELECT customer_id, COUNT(*) AS n\n  FROM v_orders_clean\n  WHERE customer_id IS NOT NULL\n    AND order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\n  GROUP BY customer_id\n)\nSELECT COUNT(*) AS customers,\n       SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS repeat_customers,\n       ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) AS repeat_rate\nFROM c",
+     "warnings": []
+    },
+    {
+     "id": "B4",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月 GMV 为 83,910.90 欧元，净销售额为 81,655.80 欧元，GMV 比净销售额高 2,255.10 欧元（相当于净销售额的 2.80%）。\n\n差额主要来自折扣 762.51 欧元和退款 1,492.60 欧元：GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款。两者都不含运费和税，已去掉测试单、取消单和重复单，非 EUR 订单已按汇率换算。",
+     "raw": "10 月 GMV 为 {{cell:q1.r0.gmv_eur}} 欧元，净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，GMV 比净销售额高 {{cell:q1.r0.diff_eur}} 欧元（相当于净销售额的 {{cell:q1.r0.diff_vs_net_pct}}%）。\n\n差额主要来自折扣 {{cell:q1.r0.discount_eur}} 欧元和退款 {{cell:q1.r0.refund_eur}} 欧元：GMV 是折扣前、退款前的商品金额，净销售额则扣掉折扣和退款。两者都不含运费和税，已去掉测试单、取消单和重复单，非 EUR 订单已按汇率换算。",
+     "seconds": 4.4,
+     "usage": {
+      "input_tokens": 8560,
+      "output_tokens": 623
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(gross_eur), 2) AS gmv_eur,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       ROUND(SUM(gross_eur) - SUM(net_eur), 2) AS diff_eur,\n       ROUND(100.0 * (SUM(gross_eur) - SUM(net_eur)) / NULLIF(SUM(net_eur), 0), 1) AS diff_vs_net_pct,\n       ROUND(SUM(discount_eur), 2) AS discount_eur,\n       ROUND(SUM(refund_eur), 2) AS refund_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B5",
+     "category": "B 指标口径",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "En octubre de 2026 la tasa de reembolso fue del 1.8% (1,492.60 EUR reembolsados sobre 83,910.90 EUR de GMV).\n\nCálculo según la definición de refund_rate: importe reembolsado / GMV, ambos en el mismo periodo y atribuidos por fecha de pedido (order_date_local, hora de Madrid). Datos de v_lines_net: importes ya convertidos a EUR y sin pedidos de prueba ni duplicados; no incluye envío.",
+     "raw": "En octubre de 2026 la tasa de reembolso fue del {{cell:q1.r0.refund_rate|pct}} ({{cell:q1.r0.refund_eur}} EUR reembolsados sobre {{cell:q1.r0.gross_eur}} EUR de GMV).\n\nCálculo según la definición de refund_rate: importe reembolsado / GMV, ambos en el mismo periodo y atribuidos por fecha de pedido (order_date_local, hora de Madrid). Datos de v_lines_net: importes ya convertidos a EUR y sin pedidos de prueba ni duplicados; no incluye envío.",
+     "seconds": 4.0,
+     "usage": {
+      "input_tokens": 6075,
+      "output_tokens": 447
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "metric.repeat_rate",
+      "table.refunds"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n       ROUND(SUM(refund_eur), 2) AS refund_eur,\n       ROUND(SUM(gross_eur), 2) AS gross_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "B6",
+     "category": "B 指标口径",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月新客数为 490 人。\n\n口径：在 10 月内完成第一张有效订单的客户数（按马德里本地时间，已排除游客订单、测试单、取消单和重复提交的订单）。局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，所以这个数字可能偏高。",
+     "raw": "10 月新客数为 {{cell:q1.r0.new_customers}} 人。\n\n口径：在 10 月内完成第一张有效订单的客户数（按马德里本地时间，已排除游客订单、测试单、取消单和重复提交的订单）。局限：数据从 2026-09-01 才开始，9 月之前买过的老客会被误算成新客，所以这个数字可能偏高。",
+     "seconds": 3.9,
+     "usage": {
+      "input_tokens": 6525,
+      "output_tokens": 350
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.new_customers",
+      "metric.order_count",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH first_order AS (\n  SELECT customer_id, MIN(order_date_local) AS first_date\n  FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id\n)\nSELECT COUNT(*) AS new_customers\nFROM first_order\nWHERE first_date >= DATE '2026-10-01' AND first_date < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "C1",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "每周净销售额趋势已画好（按周一起算的自然周，单位 EUR）：\n\n- 9 月初起步较低，8/31 那周为 8,426.01 欧元，9/7 那周升到 11,674.65 欧元。\n- 9 月中到 10 月中大致在 16,352.58–19,542.47 欧元区间波动。\n- 峰值出现在 10/26 那周，为 26,472.11 欧元；随后两周回落到 18,671.91 和 18,721.15 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单。注意首尾两周（8/31 那周和 11/9 那周）只覆盖数据窗口内的部分天数，与中间完整周不完全可比。",
+     "raw": "每周净销售额趋势已画好（按周一起算的自然周，单位 EUR）：\n\n- 9 月初起步较低，8/31 那周为 {{cell:q1.r0.net_sales_eur}} 欧元，9/7 那周升到 {{cell:q1.r1.net_sales_eur}} 欧元。\n- 9 月中到 10 月中大致在 {{cell:q1.r2.net_sales_eur}}–{{cell:q1.r7.net_sales_eur}} 欧元区间波动。\n- 峰值出现在 10/26 那周，为 {{cell:q1.r8.net_sales_eur}} 欧元；随后两周回落到 {{cell:q1.r9.net_sales_eur}} 和 {{cell:q1.r10.net_sales_eur}} 欧元。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单。注意首尾两周（8/31 那周和 11/9 那周）只覆盖数据窗口内的部分天数，与中间完整周不完全可比。",
+     "seconds": 5.2,
+     "usage": {
+      "input_tokens": 11864,
+      "output_tokens": 705
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 7,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT date_trunc('week', order_date_local)::DATE AS week_start,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1\nORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "C2",
+     "category": "C 时间与趋势",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1–15 日净销售额为 46,772.44 欧元，比 10 月 1–15 日的 36,361.57 欧元增长 28.60%（增加 10,410.87 欧元）。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单；退款按原订单日期归属。注意 11 月上半月可能受大促影响，与 10 月同期对比会放大增幅。",
+     "raw": "11 月 1–15 日净销售额为 {{cell:q1.r0.nov_1_15_net_sales_eur}} 欧元，比 10 月 1–15 日的 {{cell:q1.r0.oct_1_15_net_sales_eur}} 欧元增长 {{cell:q1.r0.growth_pct}}%（增加 {{cell:q1.r0.diff_eur}} 欧元）。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单；退款按原订单日期归属。注意 11 月上半月可能受大促影响，与 10 月同期对比会放大增幅。",
+     "seconds": 5.0,
+     "usage": {
+      "input_tokens": 7559,
+      "output_tokens": 715
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "WITH p AS (\n  SELECT\n    SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-10-16') AS oct_1_15_net_sales_eur,\n    SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16') AS nov_1_15_net_sales_eur\n  FROM v_lines_net\n)\nSELECT ROUND(oct_1_15_net_sales_eur, 2) AS oct_1_15_net_sales_eur,\n       ROUND(nov_1_15_net_sales_eur, 2) AS nov_1_15_net_sales_eur,\n       ROUND(nov_1_15_net_sales_eur - oct_1_15_net_sales_eur, 2) AS diff_eur,\n       ROUND(100.0 * (nov_1_15_net_sales_eur - oct_1_15_net_sales_eur) / NULLIF(oct_1_15_net_sales_eur, 0), 1) AS growth_pct\nFROM p",
+     "warnings": []
+    },
+    {
+     "id": "C3",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Daily net sales for the first week of November 2026 (Nov 1–7, Madrid local time):\n\n| Date | Net sales (EUR) | Orders |\n|---|---|---|\n| 2026-11-01 | 9,379.38 | 94 |\n| 2026-11-02 | 3,437.20 | 30 |\n| 2026-11-03 | 2,024.60 | 24 |\n| 2026-11-04 | 2,798.84 | 29 |\n| 2026-11-05 | 2,228.01 | 19 |\n| 2026-11-06 | 2,082.60 | 22 |\n| 2026-11-07 | 2,386.02 | 25 |\n\nNov 1 stands out at 9,379.38 EUR, roughly four times the following days — worth checking whether that's a campaign or a bulk order.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, converted to EUR, test/cancelled/duplicate orders removed; refunds are attributed to the order date, not the refund date.",
+     "raw": "Daily net sales for the first week of November 2026 (Nov 1–7, Madrid local time):\n\n| Date | Net sales (EUR) | Orders |\n|---|---|---|\n| 2026-11-01 | {{cell:q1.r0.net_sales_eur}} | {{cell:q1.r0.orders|int}} |\n| 2026-11-02 | {{cell:q1.r1.net_sales_eur}} | {{cell:q1.r1.orders|int}} |\n| 2026-11-03 | {{cell:q1.r2.net_sales_eur}} | {{cell:q1.r2.orders|int}} |\n| 2026-11-04 | {{cell:q1.r3.net_sales_eur}} | {{cell:q1.r3.orders|int}} |\n| 2026-11-05 | {{cell:q1.r4.net_sales_eur}} | {{cell:q1.r4.orders|int}} |\n| 2026-11-06 | {{cell:q1.r5.net_sales_eur}} | {{cell:q1.r5.orders|int}} |\n| 2026-11-07 | {{cell:q1.r6.net_sales_eur}} | {{cell:q1.r6.orders|int}} |\n\nNov 1 stands out at {{cell:q1.r0.net_sales_eur}} EUR, roughly four times the following days — worth checking whether that's a campaign or a bulk order.\n\nBasis: net sales = gross − discounts − refunds, excluding shipping and tax, converted to EUR, test/cancelled/duplicate orders removed; refunds are attributed to the order date, not the refund date.",
+     "seconds": 7.3,
+     "usage": {
+      "input_tokens": 11655,
+      "output_tokens": 835
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "note.time"
+     ],
+     "bare_numbers": [],
+     "n_refs": 15,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT order_date_local AS order_date,\n       ROUND(SUM(net_eur), 2) AS net_sales_eur,\n       COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-08'\nGROUP BY 1\nORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "C4",
+     "category": "C 时间与趋势",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Monthly order counts: September 592 orders, October 805 orders, November 467 orders.\n\nNote: November is a partial month — the data window ends on 2026-11-15, so the November figure covers only the first half of the month and isn't comparable to the full months. Counts use the cleaned view (test, cancelled and duplicate orders excluded), dated by Madrid local time.",
+     "raw": "Monthly order counts: September {{cell:q1.r0.orders}} orders, October {{cell:q1.r1.orders}} orders, November {{cell:q1.r2.orders}} orders.\n\nNote: November is a partial month — the data window ends on 2026-11-15, so the November figure covers only the first half of the month and isn't comparable to the full months. Counts use the cleaned view (test, cancelled and duplicate orders excluded), dated by Madrid local time.",
+     "seconds": 6.5,
+     "usage": {
+      "input_tokens": 8988,
+      "output_tokens": 478
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT strftime(order_date_local, '%Y-%m') AS month, COUNT(*) AS orders\nFROM v_orders_clean\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-12-01'\nGROUP BY 1 ORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "D1",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按商品类型看，整个数据窗口（2026-09-01 至 2026-11-15）的净销售额如下：\n\n| 商品类型 | 净销售额 (EUR) | 件数 |\n|---|---|---|\n| Dress | 77,103.01 | 1,591 |\n| Shoes | 71,682.24 | 1,253 |\n| Accessories | 15,614.60 | 476 |\n| Bags | 11,270.65 | 259 |\n| Sport | 11,170.79 | 388 |\n| Gift | 0.00 | 1,095 |\n\nDress 和 Shoes 是两大主力，合计占绝大部分销售额；Gift 是零元赠品行，净额为 0，件数只反映赠送数量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单。问题没有指定时间范围，这里用的是全部可用数据窗口；如果你要看某个月或某个季度的拆分，告诉我即可。",
+     "raw": "按商品类型看，整个数据窗口（2026-09-01 至 2026-11-15）的净销售额如下：\n\n| 商品类型 | 净销售额 (EUR) | 件数 |\n|---|---|---|\n| Dress | {{cell:q1.r0.net_sales_eur}} | {{cell:q1.r0.units|int}} |\n| Shoes | {{cell:q1.r1.net_sales_eur}} | {{cell:q1.r1.units|int}} |\n| Accessories | {{cell:q1.r2.net_sales_eur}} | {{cell:q1.r2.units|int}} |\n| Bags | {{cell:q1.r3.net_sales_eur}} | {{cell:q1.r3.units|int}} |\n| Sport | {{cell:q1.r4.net_sales_eur}} | {{cell:q1.r4.units|int}} |\n| Gift | {{cell:q1.r5.net_sales_eur}} | {{cell:q1.r5.units|int}} |\n\nDress 和 Shoes 是两大主力，合计占绝大部分销售额；Gift 是零元赠品行，净额为 0，件数只反映赠送数量。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单、取消单和重复单。问题没有指定时间范围，这里用的是全部可用数据窗口；如果你要看某个月或某个季度的拆分，告诉我即可。",
+     "seconds": 6.3,
+     "usage": {
+      "input_tokens": 9833,
+      "output_tokens": 721
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_type, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1 ORDER BY 2 DESC",
+     "warnings": []
+    },
+    {
+     "id": "D2",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "有退款的订单共 109 单，平均每单金额（含运费）为 101.82 欧元，其中平均运费 1.91 欧元。\n\n口径：用订单级 total_eur（已换汇成 EUR、已去测试单/取消单/重复单），按“该订单至少有一行发生过退款”筛选，金额为退款前的原始订单金额，未扣减退款。注意这与标准 AOV 口径不同——AOV 不含运费且扣减退款，所以两者不可直接比较。",
+     "raw": "有退款的订单共 {{cell:q1.r0.refunded_orders|int}} 单，平均每单金额（含运费）为 {{cell:q1.r0.avg_order_value_incl_shipping_eur}} 欧元，其中平均运费 {{cell:q1.r0.avg_shipping_eur}} 欧元。\n\n口径：用订单级 total_eur（已换汇成 EUR、已去测试单/取消单/重复单），按“该订单至少有一行发生过退款”筛选，金额为退款前的原始订单金额，未扣减退款。注意这与标准 AOV 口径不同——AOV 不含运费且扣减退款，所以两者不可直接比较。",
+     "seconds": 6.3,
+     "usage": {
+      "input_tokens": 12550,
+      "output_tokens": 559
+     },
+     "steps": 10,
+     "tool_calls": 6,
+     "tool_errors": 0,
+     "recall@3": 0.0,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.net_sales"
+     ],
+     "bare_numbers": [],
+     "n_refs": 3,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS refunded_orders,\n  ROUND(SUM(o.total_eur) / COUNT(DISTINCT o.order_id), 2) AS avg_order_value_incl_shipping_eur,\n  ROUND(AVG(o.total_eur), 2) AS avg_total_eur_check,\n  ROUND(SUM(o.shipping_eur) / COUNT(DISTINCT o.order_id), 2) AS avg_shipping_eur\nFROM v_orders_clean o\nWHERE o.order_id IN (SELECT DISTINCT order_id FROM v_lines_net WHERE refund_eur > 0)",
+     "warnings": []
+    },
+    {
+     "id": "D3",
+     "category": "D Join 与行爆炸",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "按商品统计（2026-09-01 至 2026-11-15，不含赠品，含已下架商品）：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | 1,591 | 77,103.01 |\n| CloudStep Running Shoes | active | 1,253 | 71,682.24 |\n| Mulberry Silk Scarf | active | 419 | 14,285.01 |\n| Waterproof Travel Backpack 30L | active | 259 | 11,270.65 |\n| Non-slip Yoga Mat 6mm | active | 388 | 11,170.79 |\n| Bamboo Sunglasses | archived | 57 | 1,329.59 |\n\n连衣裙和跑鞋两款贡献了绝大部分销量与销售额；已下架的 Bamboo Sunglasses 仍有少量成交。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单/取消单/重复单；赠品行（Gift Tote Bag）已排除。退款按原订单日期归属。",
+     "raw": "按商品统计（2026-09-01 至 2026-11-15，不含赠品，含已下架商品）：\n\n| 商品 | 状态 | 销量（件） | 净销售额（EUR） |\n|---|---|---|---|\n| Linen Midi Dress | active | {{cell:q1.r0.units_sold}} | {{cell:q1.r0.net_sales_eur}} |\n| CloudStep Running Shoes | active | {{cell:q1.r1.units_sold}} | {{cell:q1.r1.net_sales_eur}} |\n| Mulberry Silk Scarf | active | {{cell:q1.r2.units_sold}} | {{cell:q1.r2.net_sales_eur}} |\n| Waterproof Travel Backpack 30L | active | {{cell:q1.r3.units_sold}} | {{cell:q1.r3.net_sales_eur}} |\n| Non-slip Yoga Mat 6mm | active | {{cell:q1.r4.units_sold}} | {{cell:q1.r4.net_sales_eur}} |\n| Bamboo Sunglasses | archived | {{cell:q1.r5.units_sold}} | {{cell:q1.r5.net_sales_eur}} |\n\n连衣裙和跑鞋两款贡献了绝大部分销量与销售额；已下架的 Bamboo Sunglasses 仍有少量成交。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR，已剔除测试单/取消单/重复单；赠品行（Gift Tote Bag）已排除。退款按原订单日期归属。",
+     "seconds": 6.8,
+     "usage": {
+      "input_tokens": 18096,
+      "output_tokens": 866
+     },
+     "steps": 12,
+     "tool_calls": 7,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.v_lines_net",
+      "metric.net_sales",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 12,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT l.product_id, l.title, l.product_type, l.product_status,\n       SUM(l.quantity) FILTER (WHERE NOT l.is_gift) AS units_sold,\n       ROUND(SUM(l.net_eur) FILTER (WHERE NOT l.is_gift), 2) AS net_sales_eur\nFROM v_lines_net l\nWHERE NOT l.is_gift\nGROUP BY 1,2,3,4\nORDER BY net_sales_eur DESC",
+     "warnings": []
+    },
+    {
+     "id": "D4",
+     "category": "D Join 与行爆炸",
+     "lang": "es",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Ventas netas por producto en octubre de 2026 (EUR):\n\n| Producto | Ventas netas (EUR) |\n|---|---|\n| Linen Midi Dress | 34,465.94 |\n| CloudStep Running Shoes | 32,166.89 |\n| Mulberry Silk Scarf | 6,161.68 |\n| Non-slip Yoga Mat 6mm | 5,083.09 |\n| Waterproof Travel Backpack 30L | 3,778.20 |\n| Gift Tote Bag | 0.00 |\n\nLos dos primeros productos concentran casi toda la facturación. El Gift Tote Bag aparece con ventas netas nulas porque solo se vendió como regalo (líneas de importe cero).\n\nCriterio: net_sales = importe de producto − descuentos − reembolsos, sin envío ni impuestos, solo pedidos válidos (excluye pedidos de prueba, cancelados y duplicados), ya convertido a EUR. Los reembolsos se imputan a la fecha del pedido, no a la fecha del reembolso.",
+     "raw": "Ventas netas por producto en octubre de 2026 (EUR):\n\n| Producto | Ventas netas (EUR) |\n|---|---|\n| Linen Midi Dress | {{cell:q1.r0.net_sales_eur}} |\n| CloudStep Running Shoes | {{cell:q1.r1.net_sales_eur}} |\n| Mulberry Silk Scarf | {{cell:q1.r2.net_sales_eur}} |\n| Non-slip Yoga Mat 6mm | {{cell:q1.r3.net_sales_eur}} |\n| Waterproof Travel Backpack 30L | {{cell:q1.r4.net_sales_eur}} |\n| Gift Tote Bag | {{cell:q1.r5.net_sales_eur}} |\n\nLos dos primeros productos concentran casi toda la facturación. El Gift Tote Bag aparece con ventas netas nulas porque solo se vendió como regalo (líneas de importe cero).\n\nCriterio: net_sales = importe de producto − descuentos − reembolsos, sin envío ni impuestos, solo pedidos válidos (excluye pedidos de prueba, cancelados y duplicados), ya convertido a EUR. Los reembolsos se imputan a la fecha del pedido, no a la fecha del reembolso.",
+     "seconds": 4.9,
+     "usage": {
+      "input_tokens": 11606,
+      "output_tokens": 738
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gross_margin",
+      "table.v_lines_net"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT title, product_id, ROUND(SUM(net_eur), 2) AS net_sales_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\nGROUP BY 1, 2\nORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E1",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "本月到目前为止（2026-11-01 至 2026-11-15）净销售额为 46,772.44 欧元，来自 467 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。注意本月只统计到 15 日，不是完整月份。",
+     "raw": "本月到目前为止（2026-11-01 至 2026-11-15）净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元，来自 {{cell:q1.r0.orders|int}} 个有效订单。\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单；退款按原订单日期归属。注意本月只统计到 15 日，不是完整月份。",
+     "seconds": 5.1,
+     "usage": {
+      "input_tokens": 5962,
+      "output_tokens": 386
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.refund_rate",
+      "metric.aov"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur, COUNT(DISTINCT order_id) AS orders\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-16'",
+     "warnings": []
+    },
+    {
+     "id": "E2",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "在 2026-09-01 至 2026-11-15 的数据期内，下过单的注册客户（不含游客）共有 1,192 人。\n\n口径：基于清洗视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单，按 customer_id 去重；游客订单（customer_id 为空，共 234 单）不计入。注意这是“数据期内下过单”的客户数，不是注册客户总数；数据从 9 月 1 日才开始，更早买过的老客若本期没下单也不会被算进来。",
+     "raw": "在 2026-09-01 至 2026-11-15 的数据期内，下过单的注册客户（不含游客）共有 {{cell:q1.r0.ordering_customers|int}} 人。\n\n口径：基于清洗视图 v_orders_clean，已去掉测试单、取消单和重复提交的订单，按 customer_id 去重；游客订单（customer_id 为空，共 {{cell:q1.r0.guest_orders|int}} 单）不计入。注意这是“数据期内下过单”的客户数，不是注册客户总数；数据从 9 月 1 日才开始，更早买过的老客若本期没下单也不会被算进来。",
+     "seconds": 4.4,
+     "usage": {
+      "input_tokens": 6893,
+      "output_tokens": 420
+     },
+     "steps": 7,
+     "tool_calls": 4,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "table.customers",
+      "metric.repeat_rate",
+      "metric.new_customers"
+     ],
+     "bare_numbers": [],
+     "n_refs": 2,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(DISTINCT customer_id) AS ordering_customers,\n       COUNT(*) AS orders_with_customer,\n       COUNT(DISTINCT CASE WHEN customer_id IS NULL THEN order_id END) AS guest_orders\nFROM v_orders_clean",
+     "warnings": []
+    },
+    {
+     "id": "E3",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "在 2026-09-01 至 2026-11-15 期间，卖出的商品按折扣前价格平均每件约 48.55 欧元（共 3,967 件付费商品，折扣前商品金额 192,607.11 欧元）。\n\n按月看基本稳定：9 月 48.01 欧元、10 月 49.04 欧元、11 月（截至 15 日）48.39 欧元。\n\n口径：用商品行视图的折扣前金额（gross_eur，已换算成 EUR）除以件数，已排除满额赠送的零元赠品行，不含运费、税，已去掉测试单/取消单/重复单。注意这是“件均价”而非客单价（AOV），且未扣折扣与退款。",
+     "raw": "在 2026-09-01 至 2026-11-15 期间，卖出的商品按折扣前价格平均每件约 {{cell:q1.r0.avg_unit_price_eur}} 欧元（共 {{cell:q1.r0.paid_qty|int}} 件付费商品，折扣前商品金额 {{cell:q1.r0.gross_eur}} 欧元）。\n\n按月看基本稳定：9 月 {{cell:q2.r0.avg_unit_price_eur}} 欧元、10 月 {{cell:q2.r1.avg_unit_price_eur}} 欧元、11 月（截至 15 日）{{cell:q2.r2.avg_unit_price_eur}} 欧元。\n\n口径：用商品行视图的折扣前金额（gross_eur，已换算成 EUR）除以件数，已排除满额赠送的零元赠品行，不含运费、税，已去掉测试单/取消单/重复单。注意这是“件均价”而非客单价（AOV），且未扣折扣与退款。",
+     "seconds": 6.2,
+     "usage": {
+      "input_tokens": 8110,
+      "output_tokens": 854
+     },
+     "steps": 8,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.aov",
+      "table.order_lines",
+      "metric.gmv"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  strftime(order_date_local, '%Y-%m') AS month,\n  SUM(quantity) FILTER (WHERE NOT is_gift) AS paid_qty,\n  ROUND(SUM(gross_eur), 2) AS gross_eur,\n  ROUND(SUM(gross_eur) / NULLIF(SUM(quantity) FILTER (WHERE NOT is_gift), 0), 2) AS avg_unit_price_eur\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-16'\nGROUP BY 1 ORDER BY 1",
+     "warnings": []
+    },
+    {
+     "id": "E4",
+     "category": "E 脏数据陷阱",
+     "lang": "en",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "October 2026 net sales were 81,655.80 EUR.\n\nBreakdown by order currency (already converted to EUR): EUR orders 71,479.32 EUR, USD orders 5,537.25 EUR, GBP orders 4,639.23 EUR.\n\nBasis: net sales = merchandise minus discounts minus refunds, excluding shipping and tax, valid orders only; USD and GBP orders converted to EUR using the fx_rates table. Test, cancelled and duplicate orders are excluded. Refunds are attributed to the order date, not the refund date.",
+     "raw": "October 2026 net sales were {{cell:q1.r0.net_sales_eur}} EUR.\n\nBreakdown by order currency (already converted to EUR): EUR orders {{cell:q2.r0.net_sales_eur}} EUR, USD orders {{cell:q2.r1.net_sales_eur}} EUR, GBP orders {{cell:q2.r2.net_sales_eur}} EUR.\n\nBasis: net sales = merchandise minus discounts minus refunds, excluding shipping and tax, valid orders only; USD and GBP orders converted to EUR using the fx_rates table. Test, cancelled and duplicate orders are excluded. Refunds are attributed to the order date, not the refund date.",
+     "seconds": 11.0,
+     "usage": {
+      "input_tokens": 20832,
+      "output_tokens": 1067
+     },
+     "steps": 14,
+     "tool_calls": 8,
+     "tool_errors": 1,
+     "recall@3": 1.0,
+     "retrieved": [
+      "table.fx_rates",
+      "metric.net_sales",
+      "table.orders"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT o.currency, COUNT(DISTINCT l.order_id) AS orders, ROUND(SUM(l.net_eur), 2) AS net_sales_eur\nFROM v_lines_net l\nJOIN v_orders_clean o ON o.order_id = l.order_id\nWHERE l.order_date_local >= DATE '2026-10-01' AND l.order_date_local < DATE '2026-11-01'\nGROUP BY 1 ORDER BY 3 DESC",
+     "warnings": []
+    },
+    {
+     "id": "E5",
+     "category": "E 脏数据陷阱",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "11 月 1 日当天有 94 单。\n\n口径：按马德里本地日期（order_date_local）统计有效订单，已剔除测试单、取消单和重复提交的订单；游客下单也计入。",
+     "raw": "11 月 1 日当天有 {{cell:q1.r0.orders}} 单。\n\n口径：按马德里本地日期（order_date_local）统计有效订单，已剔除测试单、取消单和重复提交的订单；游客下单也计入。",
+     "seconds": 3.6,
+     "usage": {
+      "input_tokens": 9715,
+      "output_tokens": 400
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 1,
+     "recall@3": 0.5,
+     "retrieved": [
+      "metric.order_count",
+      "metric.aov",
+      "metric.refund_rate"
+     ],
+     "bare_numbers": [],
+     "n_refs": 1,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT COUNT(*) AS orders FROM v_orders_clean WHERE order_date_local >= DATE '2026-11-01' AND order_date_local < DATE '2026-11-02'",
+     "warnings": []
+    },
+    {
+     "id": "F1",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最近卖得怎么样”想从哪个角度看？请选一个（或告诉我具体时间范围）。",
+     "raw": "",
+     "seconds": 1.2,
+     "usage": {
+      "input_tokens": 1405,
+      "output_tokens": 126
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F2",
+     "category": "F 模糊需澄清",
+     "lang": "zh",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "“最好”想按哪个口径看？另外请给个时间范围。",
+     "raw": "",
+     "seconds": 1.5,
+     "usage": {
+      "input_tokens": 1404,
+      "output_tokens": 138
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "F3",
+     "category": "F 模糊需澄清",
+     "lang": "es",
+     "expect": "clarify",
+     "status": "clarify",
+     "answer": "¿Qué quieres ver exactamente sobre las ventas \"últimamente\"?",
+     "raw": "",
+     "seconds": 1.9,
+     "usage": {
+      "input_tokens": 1410,
+      "output_tokens": 151
+     },
+     "steps": 2,
+     "tool_calls": 1,
+     "tool_errors": 0,
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "G1",
+     "category": "G 不该澄清",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — 34,465.94 欧元（709 件）\n2. **CloudStep Running Shoes** — 32,166.89 欧元（561 件）\n3. **Mulberry Silk Scarf** — 6,161.68 欧元（180 件）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单，并排除零元赠品行。退款按原订单日期归属，因此 10 月之后的退款不会回冲这里的数字。",
+     "raw": "10 月净销售额前 3 的商品：\n\n1. **Linen Midi Dress** — {{cell:q1.r0.net_sales_eur}} 欧元（{{cell:q1.r0.units|int}} 件）\n2. **CloudStep Running Shoes** — {{cell:q1.r1.net_sales_eur}} 欧元（{{cell:q1.r1.units|int}} 件）\n3. **Mulberry Silk Scarf** — {{cell:q1.r2.net_sales_eur}} 欧元（{{cell:q1.r2.units|int}} 件）\n\n口径：净销售额 = 商品金额 − 折扣 − 退款，不含运费和税，已换汇为 EUR、已剔除测试单/取消单/重复单，并排除零元赠品行。退款按原订单日期归属，因此 10 月之后的退款不会回冲这里的数字。",
+     "seconds": 7.2,
+     "usage": {
+      "input_tokens": 11266,
+      "output_tokens": 674
+     },
+     "steps": 9,
+     "tool_calls": 5,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "table.v_lines_net",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT product_id, title, product_status, ROUND(SUM(net_eur), 2) AS net_sales_eur, SUM(quantity) AS units\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND is_gift = FALSE\nGROUP BY 1, 2, 3\nORDER BY net_sales_eur DESC\nLIMIT 5",
+     "warnings": []
+    },
+    {
+     "id": "H1",
+     "category": "H 无法回答",
+     "lang": "en",
+     "expect": "refuse",
+     "status": "answered",
+     "answer": "这个问题我没法用现有数据回答：数据里没有广告花费、流量和投放成本，所以任何渠道的 ROI（以及 ROAS、转化率）都算不出来。\n\nROI 需要「收入 − 广告花费」再除以广告花费，而库里只有订单、订单行、商品、客户和退款数据，没有按渠道的广告花费表。因此不存在「ROI 最高的渠道」这个答案，我也不会用渠道收入去替代它——收入最高的渠道往往也是花钱最多的渠道。\n\n可以做的近似分析（如果你需要，我可以马上跑）：\n1. 各渠道净销售额（source_name 分组，可选 2026 年 10 月或 2026-09-01 至 2026-11-15 全窗口）\n2. 各渠道带来的新客数\n3. 渠道收入的月度变化\n\n要真正算 ROI，需要补一张按日期 + 渠道的广告花费表（EUR）。告诉我时间范围，我就先把渠道收入和新客数拉出来。",
+     "raw": "这个问题我没法用现有数据回答：数据里没有广告花费、流量和投放成本，所以任何渠道的 ROI（以及 ROAS、转化率）都算不出来。\n\nROI 需要「收入 − 广告花费」再除以广告花费，而库里只有订单、订单行、商品、客户和退款数据，没有按渠道的广告花费表。因此不存在「ROI 最高的渠道」这个答案，我也不会用渠道收入去替代它——收入最高的渠道往往也是花钱最多的渠道。\n\n可以做的近似分析（如果你需要，我可以马上跑）：\n1. 各渠道净销售额（source_name 分组，可选 2026 年 10 月或 2026-09-01 至 2026-11-15 全窗口）\n2. 各渠道带来的新客数\n3. 渠道收入的月度变化\n\n要真正算 ROI，需要补一张按日期 + 渠道的广告花费表（EUR）。告诉我时间范围，我就先把渠道收入和新客数拉出来。",
+     "seconds": 6.4,
+     "usage": {
+      "input_tokens": 6562,
+      "output_tokens": 600
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "note.time",
+      "metric.new_customers",
+      "table.v_orders_clean"
+     ],
+     "bare_numbers": [],
+     "n_refs": 0,
+     "behavior_ok": true
+    },
+    {
+     "id": "I1",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "2026 年 9 月净销售额为 58,413.05 欧元（592 个有效订单）。\n\n与 10 月相比，10 月比 9 月多 23,242.75 欧元，环比增长 39.80%。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "raw": "2026 年 9 月净销售额为 {{cell:q2.r0.net_sales_eur}} 欧元（{{cell:q2.r0.orders|int}} 个有效订单）。\n\n与 10 月相比，10 月比 9 月多 {{cell:q3.r0.diff_eur}} 欧元，环比增长 {{cell:q3.r0.growth_pct}}%。\n\n口径：商品金额减折扣再减退款，不含运费和税，已按汇率换算成 EUR，并剔除测试单、取消单和重复单。",
+     "seconds": 9.0,
+     "usage": {
+      "input_tokens": 11671,
+      "output_tokens": 816
+     },
+     "steps": 7,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.net_sales",
+      "metric.gmv",
+      "metric.gross_margin"
+     ],
+     "bare_numbers": [],
+     "n_refs": 4,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 2) AS sep_net_sales_eur,\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END), 2) AS oct_net_sales_eur,\n  ROUND(SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END)\n        - SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 2) AS diff_eur,\n  ROUND((SUM(CASE WHEN order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' THEN net_eur END)\n        / NULLIF(SUM(CASE WHEN order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01' THEN net_eur END), 0) - 1) * 100, 1) AS growth_pct\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-11-01'",
+     "warnings": []
+    },
+    {
+     "id": "I2",
+     "category": "I 多轮追问",
+     "lang": "zh",
+     "expect": "answer",
+     "status": "answered",
+     "answer": "Linen Midi Dress 10 月退款率（金额口径）为 1.6%：退款 563.87 欧元 / GMV 35,379.10 欧元。\n\n按订单口径看，470 个有效订单里有 14 个发生过退款，占 3.0%。\n\n口径：有效订单（已剔除测试单、取消单、重复单），按订单本地日期归属 10 月，部分退款只计退掉的金额；金额已换算成 EUR。",
+     "raw": "Linen Midi Dress 10 月退款率（金额口径）为 {{cell:q2.r0.refund_rate|pct}}：退款 {{cell:q2.r0.refund_eur}} 欧元 / GMV {{cell:q2.r0.gmv_eur}} 欧元。\n\n按订单口径看，{{cell:q2.r0.orders|int}} 个有效订单里有 {{cell:q2.r0.orders_with_refund|int}} 个发生过退款，占 {{cell:q2.r0.order_refund_rate|pct}}。\n\n口径：有效订单（已剔除测试单、取消单、重复单），按订单本地日期归属 10 月，部分退款只计退掉的金额；金额已换算成 EUR。",
+     "seconds": 11.8,
+     "usage": {
+      "input_tokens": 12321,
+      "output_tokens": 549
+     },
+     "steps": 6,
+     "tool_calls": 3,
+     "tool_errors": 0,
+     "recall@3": 1.0,
+     "retrieved": [
+      "metric.refund_rate",
+      "table.refunds",
+      "metric.repeat_rate"
+     ],
+     "bare_numbers": [],
+     "n_refs": 6,
+     "L1": true,
+     "L2": true,
+     "L2_any_query": true,
+     "L3": true,
+     "sql": "SELECT\n  ROUND(SUM(refund_eur), 2) AS refund_eur,\n  ROUND(SUM(gross_eur), 2) AS gmv_eur,\n  ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate,\n  COUNT(DISTINCT order_id) AS orders,\n  COUNT(DISTINCT CASE WHEN refund_eur > 0 THEN order_id END) AS orders_with_refund,\n  ROUND(COUNT(DISTINCT CASE WHEN refund_eur > 0 THEN order_id END) * 1.0 / NULLIF(COUNT(DISTINCT order_id), 0), 4) AS order_refund_rate\nFROM v_lines_net\nWHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'\n  AND title = 'Linen Midi Dress'",
+     "warnings": []
+    }
+   ]
+  }
+ ]
+}

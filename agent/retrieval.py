@@ -1,6 +1,8 @@
 """RAG 检索：手写 BM25 + （可选）向量检索，用 RRF 融合。
 
 知识库 = 指标 YAML（每个指标切两块：定义+同义词 / 排除项+注意点）+ 表说明 + 已验证的问题→SQL 例子。
+例子带 uses（依赖的指标 / 表）：用户问法和某条例子像，就顺着 uses 把对应的口径定义也往前排。
+这样例子越多，“说法千奇百怪但口径是同一个”的问题越容易找到正确定义。
 向量存在内存 DuckDB 里，用 list_cosine_similarity 查，不引入向量数据库：约 70 块用不着。
 embedding 结果按（模型, 文本哈希）缓存到 knowledge/.embed_cache.json，评测可复现、不重复花钱。
 """
@@ -28,6 +30,7 @@ class Chunk:
     kind: str            # metric | table | example
     text: str
     score: float = 0.0
+    uses: tuple[str, ...] = ()   # 只有例子有：它依赖的指标 / 表 / 说明
 
 
 class Embedder(Protocol):
@@ -41,28 +44,46 @@ def load_chunks(root: Path = ROOT) -> list[Chunk]:
     for f in sorted((root / "metrics").glob("*.yaml")):
         m = yaml.safe_load(f.read_text(encoding="utf-8"))
         src = f"metric.{m['id']}"
+        tables = tuple(f"table.{t}" for t in ("v_orders_clean", "v_lines_net") if t in m["sql"])
         chunks.append(Chunk(f"{src}#def", src, "metric",
                             f"指标 {m['id']}：{m['name']}。同义词：{', '.join(m.get('aliases', []))}。"
-                            f"定义：{m['definition']} 单位：{m.get('unit', '')}。参考 SQL：\n{m['sql']}"))
+                            f"定义：{m['definition']} 单位：{m.get('unit', '')}。参考 SQL：\n{m['sql']}",
+                            uses=tables))
         chunks.append(Chunk(f"{src}#notes", src, "metric",
                             f"指标 {m['id']}（{m['name']}）的排除项：{', '.join(m.get('excludes', []))}。"
                             f"注意：{m.get('notes', '')}"))
     for t in yaml.safe_load((root / "knowledge" / "tables.yaml").read_text(encoding="utf-8")):
         chunks.append(Chunk(t["id"], t["id"], "table", f"{t['name']}：{t['text']}"))
     for e in yaml.safe_load((root / "knowledge" / "examples.yaml").read_text(encoding="utf-8")):
-        chunks.append(Chunk(e["id"], e["id"], "example", f"问题：{e['question']}\nSQL：\n{e['sql']}"))
+        chunks.append(Chunk(e["id"], e["id"], "example", f"问题：{e['question']}\nSQL：\n{e['sql']}",
+                            uses=tuple(e.get("uses", []))))
     return chunks
 
 
 _CJK = re.compile(r"[一-鿿]+")
+# 停用词：纯数字（日期里的 9、10、15 会和 SQL 里的日期乱匹配）、高频虚词。
+_STOP = {"the", "of", "in", "for", "and", "a", "an", "by", "to", "what", "was", "were", "is", "how", "many", "much",
+         "de", "la", "el", "en", "los", "las", "del", "y", "que", "qué", "cuál", "cuántos", "fue", "por"}
+_STOP_ZH = set("的了是多少有个吗呢和在一每月日号年")
+
+
+def _stem(t: str) -> str:
+    """极简词干：去掉英文 / 西语复数和阴阳性词尾（orders→order，netos / netas→net），够 BM25 用。"""
+    for suf in ("es", "s"):
+        if len(t) > 4 and t.endswith(suf):
+            t = t[: -len(suf)]
+            break
+    if len(t) > 3 and t[-1] in "oa":
+        t = t[:-1]
+    return t
 
 
 def tokenize(text: str) -> list[str]:
     """拉丁词按词切；中文按单字 + 相邻双字（不用分词库，对“净销售额/销售额”这种已经够用）。"""
     text = text.lower()
-    toks = re.findall(r"[a-záéíóúñü0-9_]+", text)
+    toks = [_stem(t) for t in re.findall(r"[a-záéíóúñü0-9_]+", text) if not t.isdigit() and t not in _STOP]
     for run in _CJK.findall(text):
-        toks.extend(run)
+        toks.extend(ch for ch in run if ch not in _STOP_ZH)
         toks.extend(run[i:i + 2] for i in range(len(run) - 1))
     return toks
 
@@ -96,6 +117,13 @@ class Retriever:
         self.bm25 = BM25([tokenize(c.text) for c in self.chunks])
         self.embedder = embedder
         self.cache_path = cache_path
+        self.max_examples = 2
+        self.link_weight = 0.5
+        self.metric_link_weight = 0.3
+        self._by_source: dict[str, list[int]] = {}
+        for i, c in enumerate(self.chunks):
+            if c.kind != "example":
+                self._by_source.setdefault(c.source, []).append(i)
         self.vec = None
         if embedder is not None:
             self._index_vectors()
@@ -129,27 +157,48 @@ class Retriever:
     def search(self, query: str, k: int = 5, kinds: list[str] | None = None,
                mode: str = "hybrid") -> list[Chunk]:
         allowed = [i for i, c in enumerate(self.chunks) if not kinds or c.kind in kinds]
+        allowed_set = set(allowed)
         bm = self.bm25.scores(tokenize(query))
-        bm_rank = sorted(allowed, key=lambda i: -bm[i])
+        top = max(bm) or 1.0
+        score = {i: bm[i] / top for i in allowed if bm[i] > 0}
+        # 例子 → 口径的链接：定义块额外加上“链接到它的最像那条例子”的分数 × LINK_WEIGHT
+        # 指标 → 它查的视图也一样（权重更低）：问“净销售额”时把 v_lines_net 的说明一起带上
+        # 同一个定义块被多条链接时只取最大的那份加分，避免“被链接次数多”压过真正的字面匹配
+        boost: dict[int, float] = {}
+        for e, c in enumerate(self.chunks):
+            if c.uses and bm[e] > 0:
+                w = self.link_weight if c.kind == "example" else self.metric_link_weight
+                for src in c.uses:
+                    for j in self._by_source.get(src, []):
+                        if j in allowed_set:
+                            boost[j] = max(boost.get(j, 0.0), w * bm[e] / top)
+        for j, add in boost.items():
+            score[j] = score.get(j, 0.0) + add
+        lex_rank = sorted(score, key=lambda i: -score[i])
         if mode == "bm25" or self.vec is None:
-            ranked = [(i, bm[i]) for i in bm_rank if bm[i] > 0]
+            ranked = [(i, score[i]) for i in lex_rank]
         else:
-            vrank = [i for i in self._vector_rank(query) if i in set(allowed)]
+            vrank = [i for i in self._vector_rank(query) if i in allowed_set]
             fused: dict[int, float] = {}
-            for rank_list in (bm_rank, vrank):          # RRF：1 / (60 + 名次)
+            for rank_list in (lex_rank, vrank):          # RRF：1 / (60 + 名次)
                 for r, i in enumerate(rank_list):
                     fused[i] = fused.get(i, 0) + 1 / (60 + r + 1)
             ranked = sorted(fused.items(), key=lambda x: -x[1])
-        out, seen = [], set()
-        for i, s in ranked:
-            c = self.chunks[i]
-            if c.id in seen:
-                continue
-            seen.add(c.id)
-            out.append(Chunk(c.id, c.source, c.kind, c.text, round(s, 4)))
-            if len(out) >= k:
-                break
-        return out
+        hits = [Chunk(self.chunks[i].id, self.chunks[i].source, self.chunks[i].kind, self.chunks[i].text, round(s, 4))
+                 for i, s in ranked]
+        if kinds:
+            return hits[:k]
+        # 不限类型时按类型配额返回：定义类（指标 / 表 / 说明）占前面的位置，SQL 例子最多 n_ex 条放后面。
+        # 不这样做的话，例子越多，越容易把“口径定义”挤出前几名，模型看到 SQL 却看不到口径。
+        n_ex = min(self.max_examples, k // 2)
+        # 配额按“来源条目”算：同一个指标的定义块和注意事项块一起给，只占一个名额
+        srcs: list[str] = []
+        for h in hits:
+            if h.kind != "example" and h.source not in srcs and len(srcs) < k - n_ex:
+                srcs.append(h.source)
+        defs = [h for h in hits if h.kind != "example" and h.source in srcs]
+        exs = [h for h in hits if h.kind == "example"][: k - len(srcs)]
+        return defs + exs
 
 
 def top_sources(chunks: list[Chunk], k: int = 3) -> list[str]:

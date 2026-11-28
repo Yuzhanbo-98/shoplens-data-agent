@@ -53,4 +53,6 @@
   text: >
     数据窗口 2026-09-01 至 2026-11-15，“今天”按 2026-11-15 算。“上个月”= 2026 年 10 月，
     “本月”= 2026-11-01 至 11-15。日期一律按马德里本地时间（order_date_local），不要用 UTC 的 created_at 截日期。
-    数据里没有广告花费、流量、库存历史。
+    数据里没有广告花费、流量、库存历史，算不了 ROI、ROAS、转化率。
+    No ad spend, traffic or inventory history, so ROI / ROAS / conversion rate cannot be computed.
+    No hay gasto publicitario, tráfico ni inventario: no se puede calcular ROI ni tasa de conversión.

@@ -47,9 +47,10 @@ def run_case(case: dict, cfg: Config, flags: Flags, retriever: Retriever, gold_c
     agent = build(cfg, flags=flags, retriever=retriever)
     turns = case.get("turns") or [case["question"]]
     t0 = time.time()
-    res, before = None, set()
+    res, before, n_ret_before = None, set(), 0
     for q in turns:
         before = set(agent.session.results)
+        n_ret_before = len(agent.session.retrievals)
         res = agent.ask(q)
     s, p = agent.session, res.payload
     last_turn_q = [k for k in s.results if k not in before]
@@ -61,9 +62,11 @@ def run_case(case: dict, cfg: Config, flags: Flags, retriever: Retriever, gold_c
     out["tool_calls"] = len(tool_steps)
     out["tool_errors"] = sum(1 for t in tool_steps if t.output.startswith(("SQL 报错", "拒绝执行", "工具执行出错", "参数错误", "错误")))
 
-    # 检索 recall@3（用整道题的第一次检索）
-    if case.get("sources") and s.retrievals:
-        got = top_sources(s.retrievals[0], 3)
+    # 检索 recall@3（用最后一轮的第一次检索；多轮题的 sources 标的是最后一轮要用的口径）
+    # 多轮题最后一轮没再检索（沿用上一轮已经拿到的口径）时，用上下文里最近的那次检索
+    last_ret = s.retrievals[n_ret_before:] or s.retrievals[-1:]
+    if case.get("sources") and last_ret:
+        got = top_sources(last_ret[0], 3)
         out["recall@3"] = len(set(case["sources"]) & set(got)) / len(case["sources"])
         out["retrieved"] = got
     elif case.get("sources"):

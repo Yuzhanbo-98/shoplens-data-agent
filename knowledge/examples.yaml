@@ -1,53 +1,65 @@
 # 已验证的“问题 → SQL”例子，作为动态 few-shot 被检索。
-# 规则：不能和 evals/cases.yaml 的 30 道题重复或只换个数字，否则是泄题。目标约 40 条，现在是起步的 12 条。
+# 规则：不能和 evals/cases.yaml 的 30 道题重复或只换个数字，否则是泄题。
+# uses：这条例子依赖的指标 / 表 / 说明。检索到例子时，会顺带把它 uses 里的定义往前排（例子 → 口径的链接）。
 - id: ex.01
   question: 9 月每天有多少单？
+  uses: [metric.order_count, note.time]
   sql: |
     SELECT order_date_local, COUNT(*) AS orders FROM v_orders_clean
     WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
     GROUP BY 1 ORDER BY 1
 - id: ex.02
   question: 哪个国家的客单价最高？
+  uses: [metric.aov, table.v_lines_net]
   sql: |
     SELECT country_code, ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur
     FROM v_lines_net GROUP BY 1 ORDER BY 2 DESC
 - id: ex.03
   question: Instagram 渠道一共给了多少折扣？
+  uses: [table.v_lines_net]
   sql: |
     SELECT ROUND(SUM(discount_eur), 2) AS discount_eur FROM v_lines_net WHERE source_name = 'instagram'
 - id: ex.04
   question: 9 月的毛利率是多少？
+  uses: [metric.gross_margin]
   sql: |
     SELECT ROUND((SUM(net_eur) - SUM(cost_eur)) / NULLIF(SUM(net_eur), 0), 4) AS gross_margin
     FROM v_lines_net WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
 - id: ex.05
   question: 有多少张测试单？
+  uses: [table.orders]
   sql: SELECT COUNT(*) AS test_orders FROM orders WHERE test
 - id: ex.06
   question: How many orders were placed by guests?
+  uses: [table.v_orders_clean, table.customers]
   sql: SELECT COUNT(*) AS guest_orders FROM v_orders_clean WHERE customer_id IS NULL
 - id: ex.07
   question: ¿Cuántos pedidos se pagaron en libras?
+  uses: [table.v_orders_clean, table.fx_rates]
   sql: SELECT COUNT(*) AS orders_gbp FROM v_orders_clean WHERE currency = 'GBP'
 - id: ex.08
   question: 退款最多的原因是什么？
+  uses: [table.refunds, table.fx_rates]
   sql: |
     SELECT reason, COUNT(*) AS refunds, ROUND(SUM(amount * f.rate_to_eur), 2) AS amount_eur
     FROM refunds r JOIN orders o USING (order_id) JOIN fx_rates f USING (currency)
     WHERE NOT o.test GROUP BY 1 ORDER BY 2 DESC
 - id: ex.09
   question: 买了瑜伽垫的客户有多少个？
+  uses: [table.v_lines_net, table.customers]
   sql: |
     SELECT COUNT(DISTINCT customer_id) AS customers FROM v_lines_net
     WHERE product_type = 'Sport' AND customer_id IS NOT NULL
 - id: ex.10
   question: 每个渠道 9 月的净销售额，从高到低
+  uses: [metric.net_sales, table.v_lines_net]
   sql: |
     SELECT source_name, ROUND(SUM(net_eur), 2) AS net_sales_eur FROM v_lines_net
     WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
     GROUP BY 1 ORDER BY 2 DESC
 - id: ex.11
   question: 9 月和 10 月的订单数对比，增长百分之多少？
+  uses: [metric.order_count, table.v_orders_clean]
   sql: |
     WITH m AS (
       SELECT COUNT(*) FILTER (WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01') AS sep_orders,
@@ -56,4 +68,124 @@
     SELECT sep_orders, oct_orders, ROUND(100.0 * (oct_orders - sep_orders) / sep_orders, 1) AS growth_pct FROM m
 - id: ex.12
   question: 有多少张订单被重复提交了？
+  uses: [table.orders]
   sql: SELECT COUNT(*) - COUNT(DISTINCT checkout_id) AS duplicate_orders FROM orders
+- id: ex.13
+  question: 游客下的单占全部订单的百分之几？
+  uses: [metric.order_count, table.v_orders_clean]
+  sql: |
+    SELECT COUNT(*) FILTER (WHERE customer_id IS NULL) AS guest_orders, COUNT(*) AS orders,
+           ROUND(100.0 * COUNT(*) FILTER (WHERE customer_id IS NULL) / COUNT(*), 1) AS guest_share_pct
+    FROM v_orders_clean
+- id: ex.14
+  question: How many orders came from Instagram each week?
+  uses: [metric.order_count, table.v_orders_clean, note.time]
+  sql: |
+    SELECT date_trunc('week', order_date_local) AS week, COUNT(*) AS orders
+    FROM v_orders_clean WHERE source_name = 'instagram' GROUP BY 1 ORDER BY 1
+- id: ex.15
+  question: ¿Qué día de la semana tiene más pedidos?
+  uses: [metric.order_count, table.v_orders_clean, note.time]
+  sql: |
+    SELECT dayname(order_date_local) AS weekday, COUNT(*) AS orders
+    FROM v_orders_clean GROUP BY 1 ORDER BY 2 DESC
+- id: ex.16
+  question: 每个渠道的折扣率是多少（折扣占 GMV 的比例）？
+  uses: [metric.gmv, table.v_lines_net]
+  sql: |
+    SELECT source_name, ROUND(SUM(gross_eur), 2) AS gmv_eur, ROUND(SUM(discount_eur), 2) AS discount_eur,
+           ROUND(SUM(discount_eur) / NULLIF(SUM(gross_eur), 0), 4) AS discount_rate
+    FROM v_lines_net GROUP BY 1 ORDER BY 4 DESC
+- id: ex.17
+  question: 各个国家的退款率分别是多少？
+  uses: [metric.refund_rate, table.v_lines_net]
+  sql: |
+    SELECT country_code, ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate
+    FROM v_lines_net GROUP BY 1 ORDER BY 2 DESC
+- id: ex.18
+  question: 退款金额最多的是哪个商品？
+  uses: [table.v_lines_net, table.refunds]
+  sql: |
+    SELECT title, ROUND(SUM(refund_eur), 2) AS refund_eur FROM v_lines_net
+    GROUP BY 1 HAVING SUM(refund_eur) > 0 ORDER BY 2 DESC
+- id: ex.19
+  question: How many new customers did each sales channel bring in September?
+  uses: [metric.new_customers, table.v_orders_clean]
+  sql: |
+    WITH first_order AS (
+      SELECT customer_id, arg_min(source_name, created_at_local) AS first_channel, MIN(order_date_local) AS first_date
+      FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id)
+    SELECT first_channel, COUNT(*) AS new_customers FROM first_order
+    WHERE first_date >= DATE '2026-09-01' AND first_date < DATE '2026-10-01'
+    GROUP BY 1 ORDER BY 2 DESC
+- id: ex.20
+  question: 9 月下过单的注册客户里，有多少人 10 月又买了？
+  uses: [metric.repeat_rate, table.v_orders_clean]
+  sql: |
+    WITH sep AS (SELECT DISTINCT customer_id FROM v_orders_clean WHERE customer_id IS NOT NULL
+                 AND order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'),
+         oct AS (SELECT DISTINCT customer_id FROM v_orders_clean WHERE customer_id IS NOT NULL
+                 AND order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01')
+    SELECT (SELECT COUNT(*) FROM sep) AS sep_customers, COUNT(*) AS bought_again_in_oct,
+           ROUND(COUNT(*) / (SELECT COUNT(*) FROM sep), 4) AS retention
+    FROM sep JOIN oct USING (customer_id)
+- id: ex.21
+  question: Gross margin by product type.
+  uses: [metric.gross_margin, table.v_lines_net]
+  sql: |
+    SELECT product_type, ROUND((SUM(net_eur) - SUM(cost_eur)) / NULLIF(SUM(net_eur), 0), 4) AS gross_margin
+    FROM v_lines_net WHERE NOT is_gift GROUP BY 1 ORDER BY 2 DESC
+- id: ex.22
+  question: ¿Cuál fue el ticket medio de los pedidos de Instagram?
+  uses: [metric.aov, table.v_lines_net]
+  sql: |
+    SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur
+    FROM v_lines_net WHERE source_name = 'instagram'
+- id: ex.23
+  question: 用美元付款的订单，换成欧元一共卖了多少钱？
+  uses: [metric.net_sales, table.fx_rates, table.v_lines_net]
+  sql: |
+    SELECT ROUND(SUM(l.net_eur), 2) AS net_sales_eur
+    FROM v_lines_net l JOIN v_orders_clean o USING (order_id) WHERE o.currency = 'USD'
+- id: ex.24
+  question: 平均每单有几件商品（不算赠品）？
+  uses: [table.v_lines_net, table.order_lines]
+  sql: |
+    SELECT ROUND(SUM(quantity) FILTER (WHERE NOT is_gift) / COUNT(DISTINCT order_id), 2) AS items_per_order
+    FROM v_lines_net
+- id: ex.25
+  question: 哪一天的订单最多？
+  uses: [metric.order_count, note.time]
+  sql: |
+    SELECT order_date_local, COUNT(*) AS orders FROM v_orders_clean GROUP BY 1 ORDER BY 2 DESC LIMIT 5
+- id: ex.26
+  question: Net sales by country over the last 7 days of data.
+  uses: [metric.net_sales, note.time, table.v_lines_net]
+  sql: |
+    SELECT country_code, ROUND(SUM(net_eur), 2) AS net_sales_eur FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-11-09' AND order_date_local < DATE '2026-11-16'
+    GROUP BY 1 ORDER BY 2 DESC
+- id: ex.27
+  question: 有多少订单用了折扣？占比多少？
+  uses: [metric.order_count, table.v_orders_clean]
+  sql: |
+    SELECT COUNT(*) FILTER (WHERE discounts_eur > 0) AS discounted_orders, COUNT(*) AS orders,
+           ROUND(100.0 * COUNT(*) FILTER (WHERE discounts_eur > 0) / COUNT(*), 1) AS discounted_share_pct
+    FROM v_orders_clean
+- id: ex.28
+  question: 有多少张订单只退了部分金额（部分退款）？
+  uses: [table.refunds, table.v_orders_clean]
+  sql: |
+    WITH r AS (
+      SELECT o.order_id, SUM(r.amount) * MAX(o.rate_to_eur) AS refunded_eur, MAX(o.total_eur) AS total_eur
+      FROM refunds r JOIN v_orders_clean o USING (order_id) GROUP BY 1)
+    SELECT COUNT(*) FILTER (WHERE refunded_eur < total_eur - 0.01) AS partial_refund_orders,
+           COUNT(*) AS refunded_orders FROM r
+- id: ex.29
+  question: 每周新客数的趋势
+  uses: [metric.new_customers, note.time]
+  sql: |
+    WITH first_order AS (
+      SELECT customer_id, MIN(order_date_local) AS first_date
+      FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id)
+    SELECT date_trunc('week', first_date) AS week, COUNT(*) AS new_customers FROM first_order GROUP BY 1 ORDER BY 1

@@ -1,6 +1,6 @@
 id: order_count
 name: 订单数
-aliases: [订单数, 订单量, 多少单, number of orders, orders, pedidos, número de pedidos]
+aliases: [订单数, 订单量, 多少单, 几单, 多少订单, 单量, number of orders, order count, orders, pedidos, número de pedidos]
 definition: 有效订单的数量。
 excludes: [测试单, 取消单, 重复提交的订单]
 unit: 单
