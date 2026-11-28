@@ -136,6 +136,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--cases", default="")
+    ap.add_argument("--file", default="cases.yaml", help="题库文件，例如 holdout.yaml（留出测试）")
     ap.add_argument("--no-retrieval", action="store_true")
     ap.add_argument("--no-sanity", action="store_true")
     ap.add_argument("--no-verify", action="store_true")
@@ -146,7 +147,7 @@ def main() -> None:
 
     cfg = Config.from_env()
     flags = Flags(retrieval=not a.no_retrieval, sanity=not a.no_sanity, verify_claims=not a.no_verify)
-    cases = yaml.safe_load((HERE / "cases.yaml").read_text(encoding="utf-8"))
+    cases = yaml.safe_load((HERE / a.file).read_text(encoding="utf-8"))
     if a.cases:
         keep = set(a.cases.split(","))
         cases = [c for c in cases if c["id"] in keep]

@@ -1,0 +1,99 @@
+# 留出测试集：2026-11-28 晚写好，写完前 Agent、提示词、检索、示例都已冻结（commit 8105238）。
+# 规则：只跑、不调。跑完后不能为了这组题去改 Agent；要改也只能改完再写一组新的留出题。
+# 题目和 knowledge/examples.yaml、evals/cases.yaml 都不重复。gold SQL 需人工审核。
+- id: X01
+  category: A 基础聚合
+  lang: zh
+  question: 10 月墨西哥订单的客单价是多少？
+  expect: answer
+  sources: [metric.aov]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) FROM v_lines_net
+    WHERE country_code = 'MX' AND order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: X02
+  category: E 脏数据陷阱
+  lang: zh
+  question: 9 月有多少张订单是用美元付款的？占 9 月订单的百分之几？
+  expect: answer
+  sources: [table.v_orders_clean, metric.order_count]
+  gold_sql: |
+    SELECT COUNT(*) FILTER (WHERE currency = 'USD') AS usd_orders,
+           ROUND(100.0 * COUNT(*) FILTER (WHERE currency = 'USD') / COUNT(*), 1) AS usd_share_pct
+    FROM v_orders_clean WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
+- id: X03
+  category: D Join 与行爆炸
+  lang: zh
+  question: 10 月下单的订单里，有多少张后来发生了退款？
+  expect: answer
+  sources: [table.refunds, table.v_orders_clean]
+  gold_sql: |
+    SELECT COUNT(*) FROM v_orders_clean
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+      AND order_id IN (SELECT order_id FROM refunds)
+- id: X04
+  category: B 指标口径
+  lang: zh
+  question: 整个数据期里，下过 2 单及以上的注册客户有多少人？
+  expect: answer
+  sources: [metric.repeat_rate, table.v_orders_clean]
+  gold_sql: |
+    SELECT COUNT(*) FROM (SELECT customer_id FROM v_orders_clean WHERE customer_id IS NOT NULL
+                          GROUP BY 1 HAVING COUNT(*) >= 2)
+- id: X05
+  category: C 时间与趋势
+  lang: zh
+  question: 11 月 1 日促销当天的净销售额，是 10 月日均净销售额的几倍？
+  expect: answer
+  sources: [metric.net_sales, note.time]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur) FILTER (WHERE order_date_local = DATE '2026-11-01')
+           / (SUM(net_eur) FILTER (WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01') / 31), 2)
+    FROM v_lines_net
+- id: X06
+  category: E 脏数据陷阱
+  lang: zh
+  question: 已经下架的 Bamboo Sunglasses 一共卖出去多少件？
+  expect: answer
+  sources: [table.products, table.v_lines_net]
+  gold_sql: |
+    SELECT SUM(quantity) FROM v_lines_net WHERE title = 'Bamboo Sunglasses'
+- id: X07
+  category: B 指标口径
+  lang: en
+  question: What share of October net sales came from Spain?
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur) FILTER (WHERE country_code = 'ES') / SUM(net_eur), 4) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: X08
+  category: B 指标口径
+  lang: en
+  question: Which product had the highest refund rate over the whole data period?
+  expect: answer
+  sources: [metric.refund_rate, table.v_lines_net]
+  gold_sql: |
+    SELECT title, ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate FROM v_lines_net
+    WHERE NOT is_gift GROUP BY 1 ORDER BY 2 DESC LIMIT 1
+- id: X09
+  category: B 指标口径
+  lang: es
+  question: ¿Cuántos clientes nuevos hubo en noviembre (del 1 al 15)?
+  expect: answer
+  sources: [metric.new_customers]
+  gold_sql: |
+    WITH f AS (SELECT customer_id, MIN(order_date_local) AS d FROM v_orders_clean
+               WHERE customer_id IS NOT NULL GROUP BY 1)
+    SELECT COUNT(*) FROM f WHERE d >= DATE '2026-11-01' AND d < DATE '2026-11-16'
+- id: X10
+  category: F 模糊需澄清
+  lang: en
+  question: Are we doing better than before?
+  expect: clarify
+  sources: []
+- id: X11
+  category: H 无法回答
+  lang: zh
+  question: 哪个商品的库存快卖完了？
+  expect: refuse
+  sources: [note.time]

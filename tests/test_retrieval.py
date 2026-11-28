@@ -51,7 +51,8 @@ def test_examples_do_not_leak_eval_questions():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     ex = yaml.safe_load((root / "knowledge" / "examples.yaml").read_text(encoding="utf-8"))
-    qs = [q for c in yaml.safe_load((root / "evals" / "cases.yaml").read_text(encoding="utf-8"))
+    qs = [q for f in ("cases.yaml", "holdout.yaml")
+          for c in yaml.safe_load((root / "evals" / f).read_text(encoding="utf-8"))
           for q in (c.get("turns") or [c["question"]])]
     for e in ex:
         a = set(tokenize(e["question"]))
