@@ -10,6 +10,12 @@ Hand-written tool loop; no LangChain/LangGraph and no vendor SDKs (raw httpx; Op
 
 > Status (2026-11-28): CLI works, 49 unit tests pass; all 30 gold answers and 29 example SQLs reviewed by hand; full DeepSeek eval below.
 
+**Demo video (1:45)**
+
+[![ShopLens demo video](docs/demo/poster.jpg)](docs/demo/shoplens-demo.mp4)
+
+Click to play ([download mp4](https://github.com/Yuzhanbo-98/shoplens-data-agent/raw/main/docs/demo/shoplens-demo.mp4)). Chinese voiceover with burned-in Chinese and English subtitles; separate subtitle files: [English](docs/demo/shoplens-demo.en.srt) / [中文](docs/demo/shoplens-demo.zh.srt). It shows a plain question (October net sales), a vague one (the agent asks back) and a trap (summing the raw orders table, where it flags test orders, cancellations and unconverted USD/GBP orders), then the eval results. The terminal is a replay of real runs; reproduce with `python cli.py --steps "<question>"`.
+
 **Design**
 - **RAG before SQL** — hand-written BM25 + optional embeddings fused with RRF, vectors stored in DuckDB (no vector DB for 54 chunks); examples carry `uses` links that pull in the metric definitions they rely on; knowledge base = metric YAML, table docs, verified question→SQL examples.
 - **Metric layer** — 8 metrics with explicit definitions (`metrics/*.yaml`).

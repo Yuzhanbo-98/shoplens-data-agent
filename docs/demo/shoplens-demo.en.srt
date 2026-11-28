@@ -1,0 +1,60 @@
+1
+00:00:00,400 --> 00:00:05,550
+This is ShopLens, an e-commerce data analysis agent I built.
+
+2
+00:00:05,550 --> 00:00:09,241
+You can ask in Chinese, Spanish or English.
+
+3
+00:00:09,241 --> 00:00:15,250
+It queries the data, writes SQL, and gives the source of every number.
+
+4
+00:00:16,450 --> 00:00:22,484
+For a simple question, like "what were net sales in October?
+
+5
+00:00:22,484 --> 00:00:29,022
+", it retrieves the definition of net sales, then writes the SQL.
+
+6
+00:00:29,022 --> 00:00:37,973
+Every number in the answer cites a cell in the query result, so it can't make numbers up.
+
+7
+00:00:39,173 --> 00:00:45,713
+For a vague question, like "how are sales lately?
+
+8
+00:00:45,713 --> 00:00:48,382
+", it doesn't guess.
+
+9
+00:00:48,382 --> 00:00:55,323
+It asks which metric and which time period you want.
+
+10
+00:00:56,523 --> 00:01:01,510
+Next, a trap: just add up the raw order totals.
+
+11
+00:01:01,510 --> 00:01:22,307
+It computes the sum, but immediately points out that it mixes in test orders, cancelled orders, and USD and GBP orders that were never converted, then gives net sales under the correct definition.
+
+12
+00:01:23,507 --> 00:01:30,643
+I tested it on 30 development questions and 11 questions it had never seen.
+
+13
+00:01:30,643 --> 00:01:37,017
+On the new questions it was 89% correct, and it made up no numbers.
+
+14
+00:01:38,217 --> 00:01:42,605
+The code is fully open source; the link is below this video.
+
+15
+00:01:42,605 --> 00:01:44,067
+Thanks for watching.
+

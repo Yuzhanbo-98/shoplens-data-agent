@@ -10,6 +10,14 @@ OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适
 
 > 状态（2026-11-28）：CLI 可用，49 个单元测试通过；30 道评测题的标准答案和 29 条示例 SQL 均已人工审核；DeepSeek（deepseek-chat）完整评测结果见下。
 
+## 演示视频（1 分 45 秒）
+
+[![ShopLens 演示视频](docs/demo/poster.jpg)](docs/demo/shoplens-demo.mp4)
+
+点图片播放（[直接下载 mp4](https://github.com/Yuzhanbo-98/shoplens-data-agent/raw/main/docs/demo/shoplens-demo.mp4)）。中文配音，画面内嵌中英双语字幕，另有单独的字幕文件：[中文](docs/demo/shoplens-demo.zh.srt) / [English](docs/demo/shoplens-demo.en.srt)。
+演示了三个问题：普通问题（10 月净销售额）、模糊问题（它会反问）、陷阱题（直接对原始订单表求和，它会指出测试单、取消单和没换汇的外币订单）。最后展示评测成绩。
+终端画面是真实运行结果的回放，用 `python cli.py --steps "问题"` 可以自己复现。
+
 ## 它和普通 Text-to-SQL 的区别
 
 | | 怎么做 | 代码 |
