@@ -136,7 +136,7 @@
     SELECT product_type, ROUND((SUM(net_eur) - SUM(cost_eur)) / NULLIF(SUM(net_eur), 0), 4) AS gross_margin
     FROM v_lines_net WHERE NOT is_gift GROUP BY 1 ORDER BY 2 DESC
 - id: ex.22
-  question: ¿Cuál fue el ticket medio de los pedidos de Instagram?
+  question: ¿Cuál fue el ticket medio de los pedidos de Instagram en todo el periodo de datos?
   uses: [metric.aov, table.v_lines_net]
   sql: |
     SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur

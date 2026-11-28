@@ -8,10 +8,10 @@ in the answer is a reference to a query-result cell**, so the agent cannot state
 
 Hand-written tool loop; no LangChain/LangGraph and no vendor SDKs (raw httpx; OpenAI-compatible or Anthropic models).
 
-> Status (2026-11-28): runnable skeleton, unit tests pass, smoke-tested with DeepSeek. Eval numbers will be published after the gold SQL is reviewed by hand.
+> Status (2026-11-28): CLI works, 49 unit tests pass; all 30 gold answers and 29 example SQLs reviewed by hand; full DeepSeek eval below.
 
 **Design**
-- **RAG before SQL** — hand-written BM25 + optional embeddings fused with RRF, vectors stored in DuckDB (no vector DB for ~70 chunks); knowledge base = metric YAML, table docs, verified question→SQL examples.
+- **RAG before SQL** — hand-written BM25 + optional embeddings fused with RRF, vectors stored in DuckDB (no vector DB for 54 chunks); examples carry `uses` links that pull in the metric definitions they rely on; knowledge base = metric YAML, table docs, verified question→SQL examples.
 - **Metric layer** — 8 metrics with explicit definitions (`metrics/*.yaml`).
 - **Cell-level citations** — `{{cell:q2.r0.net_sales_eur}}`; uncited numbers are bounced back (max 2 rewrites).
 - **Sanity checks** — empty results, join row-explosion, values larger than the whole store, out-of-range rates/dates, raw tables without test-order or FX handling.
@@ -19,7 +19,20 @@ Hand-written tool loop; no LangChain/LangGraph and no vendor SDKs (raw httpx; Op
 
 **Data** — exported from a Shopify dev store (lumi-es-test) via Admin GraphQL API; orders simulated locally in DuckDB using the same schema, with dirty-data traps intentionally injected (test orders, duplicate submissions, partial refunds, €0 gift lines, USD/GBP orders, UTC vs Madrid day boundaries, guest checkouts, archived product, cancellations).
 
-**Eval** — 30 cases (22 zh / 5 en / 3 es) in 9 categories; L1 executable / L2 result matches gold / L3 no fabricated numbers, plus behaviour accuracy, retrieval recall@3, ablations. Results: [X].
+**Eval** — 30 cases (22 zh / 5 en / 3 es) in 9 categories; L1 executable / L2 result matches gold / L3 no fabricated numbers, plus behaviour accuracy, retrieval recall@3, ablations.
+
+| | first full run | now |
+|---|---|---|
+| L1 SQL executes | 100% | **100%** |
+| L2 result matches gold | 80.8% | **100%** |
+| L3 no fabricated numbers | ~85% | **100%** |
+| Clarify / refuse correctly | 25% | **100%** |
+| Retrieval recall@3 | ~68% | **87.0%** |
+| Avg time / tokens per case | 7.4 s / ~13.5k | 4.1 s / ~9k |
+
+deepseek-chat, 30 cases × 3 runs (`evals/results/20261128-2133_deepseek-chat.json`). Most early failures were grader false positives (date ranges, numbers in product names, month-key formats); the real agent fix was asking instead of guessing on vague questions. Retrieval went from 71% to 87% mainly by giving definitions and examples separate slots and linking examples to their definitions (+13 pt in an offline ablation; growing examples 12 → 29 added ~4 pt).
+
+Caveat: I wrote the 30 cases and fixed the grader during development, so 100% means a passing regression suite, not 100% on unseen questions. A held-out set is next.
 
 ```bash
 pip install -r requirements.txt && cp .env.example .env

@@ -3,7 +3,7 @@
 知识库 = 指标 YAML（每个指标切两块：定义+同义词 / 排除项+注意点）+ 表说明 + 已验证的问题→SQL 例子。
 例子带 uses（依赖的指标 / 表）：用户问法和某条例子像，就顺着 uses 把对应的口径定义也往前排。
 这样例子越多，“说法千奇百怪但口径是同一个”的问题越容易找到正确定义。
-向量存在内存 DuckDB 里，用 list_cosine_similarity 查，不引入向量数据库：约 70 块用不着。
+向量存在内存 DuckDB 里，用 list_cosine_similarity 查，不引入向量数据库：五十多块用不着。
 embedding 结果按（模型, 文本哈希）缓存到 knowledge/.embed_cache.json，评测可复现、不重复花钱。
 """
 from __future__ import annotations
