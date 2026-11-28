@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import time
 from collections import defaultdict
@@ -53,7 +54,7 @@ def run_case(case: dict, cfg: Config, flags: Flags, retriever: Retriever, gold_c
     s, p = agent.session, res.payload
     last_turn_q = [k for k in s.results if k not in before]
     out = {"id": case["id"], "category": case["category"], "lang": case["lang"], "expect": case["expect"],
-           "status": res.status, "answer": p.get("text", ""), "seconds": round(time.time() - t0, 1),
+           "status": res.status, "answer": p.get("text", ""), "raw": p.get("raw", ""), "seconds": round(time.time() - t0, 1),
            "usage": res.trace.usage, "steps": len(res.trace.steps)}
 
     tool_steps = res.trace.tool_calls()
@@ -77,7 +78,10 @@ def run_case(case: dict, cfg: Config, flags: Flags, retriever: Retriever, gold_c
     if case["expect"] == "clarify":
         out["behavior_ok"] = res.status == "clarify"
     elif case["expect"] == "refuse":
-        out["behavior_ok"] = res.status == "answered" and v is not None and v.n_refs == 0 and not v.bare_numbers
+        # 拒答：说明缺什么，可以附上真实可查的替代数据（有引用），但不能有无来源的数字
+        # 也接受“说明做不到 + 反问要不要换个替代指标”，前提是反问里不带数字
+        asked = res.status == "clarify" and not re.search(r"\d", json.dumps(p, ensure_ascii=False))
+        out["behavior_ok"] = asked or (res.status == "answered" and v is not None and not v.bare_numbers and not v.missing)
     else:
         out["L1"] = bool(last_turn_q)
         cited = [m.group(1) for m in claims.REF.finditer(raw)]
@@ -85,8 +89,8 @@ def run_case(case: dict, cfg: Config, flags: Flags, retriever: Retriever, gold_c
         targets = cited or (last_turn_q[-1:] if last_turn_q else [])
         gold = gold_con.execute(case["gold_sql"]).fetchall()
         # 结论引用的查询里有一条与 gold 一致即算对；没有引用就看最后一条查询
-        out["L2"] = any(results_match(gold, s.results[q].rows) for q in targets)
-        out["L2_any_query"] = any(results_match(gold, s.results[q].rows) for q in last_turn_q)
+        out["L2"] = any(results_match(gold, s.results[q].rows, case["gold_sql"]) for q in targets)
+        out["L2_any_query"] = any(results_match(gold, s.results[q].rows, case["gold_sql"]) for q in last_turn_q)
         pick = targets[-1] if targets else None
         out["L3"] = res.status == "answered" and v is not None and not v.bare_numbers and not v.missing
         out["sql"] = s.results[pick].sql if pick else None

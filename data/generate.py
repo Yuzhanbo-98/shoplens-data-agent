@@ -21,7 +21,7 @@ import duckdb
 
 HERE = Path(__file__).resolve().parent
 START = datetime(2026, 9, 1)        # 数据窗口：2026-09-01 至 2026-11-15（“今天”冻结在 11-15）
-END = datetime(2026, 11, 15, 23, 59)
+END = datetime(2026, 11, 15, 22, 59)    # UTC；马德里是 UTC+1，所以本地日期不超过 11-15
 FX = {"EUR": 1.0, "USD": 0.92, "GBP": 1.17}
 GIFT_SKU = "GIFT-TOTE"
 
