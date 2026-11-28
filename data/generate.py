@@ -65,14 +65,14 @@ def build(db_path: Path, seed: int = 42) -> dict[str, int]:
     currency_of = {"US": "USD", "GB": "GBP"}
 
     customers = []
-    for cid in range(1, 601):
+    for cid in range(1, 3001):
         created = START - timedelta(days=rng.randint(0, 200)) if rng.random() < 0.3 else \
             START + timedelta(days=rng.randint(0, 70), hours=rng.randint(0, 23))
         customers.append({"customer_id": 50000 + cid, "created_at": created, "country_code": rng.choice(countries),
                           "accepts_marketing": rng.random() < 0.4,
                           "email_hash": hashlib.sha1(f"c{cid}".encode()).hexdigest()[:16]})
-    # 少数“忠实客户”贡献大量复购
-    cust_weights = [8 if i < 60 else 1 for i in range(len(customers))]
+    # 3000 个注册客户里约 1,200 个在窗口内下过单；前 100 个是“忠实客户”，下单概率是普通客户的 4 倍
+    cust_weights = [4 if i < 100 else 1 for i in range(len(customers))]
 
     orders, lines, refunds = [], [], []
     oid, lid, rid = 100001, 1, 1

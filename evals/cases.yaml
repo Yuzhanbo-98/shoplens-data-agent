@@ -3,7 +3,8 @@
 #   expect: answer（比结果）| clarify（应该反问）| refuse（应说明数据不够，不给数字）
 #   sources: 回答这题应检索到的知识库条目（metric.* / table.*），用于检索 recall@3
 #   turns: 多轮题，按顺序提问，只评最后一轮
-# 时间约定：“今天”= 2026-11-15，“上个月”= 10 月。
+# 时间约定：“今天”= 2026-11-15，“上个月”= 10 月。题目都写明时间范围（2026-11-28 审核后补齐）。
+# 审核状态：2026-11-28 由 Zhanbo 逐题审核，27 题通过，A2 / B3 / D3 按意见修改。
 - id: A1
   category: A 基础聚合
   lang: zh
@@ -16,20 +17,23 @@
 - id: A2
   category: A 基础聚合
   lang: zh
-  question: 哪个商品卖得件数最多？
+  question: 9 月哪个商品卖得件数最多？
   expect: answer
   sources: [table.v_lines_net]
   gold_sql: |
-    SELECT title, SUM(quantity) AS qty FROM v_lines_net WHERE NOT is_gift
+    SELECT title, SUM(quantity) AS qty FROM v_lines_net
+    WHERE NOT is_gift AND order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
     GROUP BY 1 ORDER BY 2 DESC LIMIT 1
 - id: A3
   category: A 基础聚合
   lang: zh
-  question: 西班牙和墨西哥各有多少订单？
+  question: 10 月西班牙和墨西哥各有多少订单？
   expect: answer
   sources: [metric.order_count, table.v_orders_clean]
   gold_sql: |
-    SELECT country_code, COUNT(*) FROM v_orders_clean WHERE country_code IN ('ES', 'MX') GROUP BY 1
+    SELECT country_code, COUNT(*) FROM v_orders_clean
+    WHERE country_code IN ('ES', 'MX') AND order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+    GROUP BY 1
 - id: A4
   category: A 基础聚合
   lang: en
@@ -61,14 +65,14 @@
 - id: B3
   category: B 指标口径
   lang: zh
-  question: 截至 11 月 15 日的 90 天复购率是多少？
+  question: 整个数据期（9 月 1 日到 11 月 15 日）的复购率是多少？
   expect: answer
   sources: [metric.repeat_rate]
   gold_sql: |
     WITH c AS (
       SELECT customer_id, COUNT(*) AS n FROM v_orders_clean
       WHERE customer_id IS NOT NULL
-        AND order_date_local >= DATE '2026-11-16' - INTERVAL 90 DAY AND order_date_local < DATE '2026-11-16'
+        AND order_date_local >= DATE '2026-09-01' AND order_date_local <= DATE '2026-11-15'
       GROUP BY 1)
     SELECT ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) FROM c
 - id: B4
@@ -160,12 +164,12 @@
 - id: D3
   category: D Join 与行爆炸
   lang: zh
-  question: 每个在售商品（不含赠品）一共卖了多少件、净销售额多少？
+  question: 每个商品（含已下架的，不含赠品）一共卖了多少件、净销售额多少？
   expect: answer
   sources: [table.v_lines_net, metric.net_sales]
   gold_sql: |
     SELECT title, SUM(quantity), ROUND(SUM(net_eur), 2) FROM v_lines_net
-    WHERE NOT is_gift AND product_status = 'active' GROUP BY 1
+    WHERE NOT is_gift GROUP BY 1
 - id: D4
   category: D Join 与行爆炸
   lang: es

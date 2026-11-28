@@ -8,7 +8,7 @@
 手写 agent 循环，不用 LangChain / LangGraph，也不用任何厂商 SDK：模型调用只用 httpx，
 OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适配层与 [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) 同源。
 
-> 状态（2026-11-28）：骨架可运行，单元测试通过，用 DeepSeek 冒烟跑通。正式评测数字待 gold SQL 人工审核后发布，下表暂为 [X]。
+> 状态（2026-11-28）：骨架可运行，单元测试通过，用 DeepSeek 冒烟跑通；30 道题的 gold SQL 已人工审核。正式评测数字跑完后发布，下表暂为 [X]。
 
 ## 它和普通 Text-to-SQL 的区别
 
@@ -32,7 +32,7 @@ OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适
 ## 数据
 
 商品结构来自 Shopify 开发店 lumi-es-test（Admin GraphQL 导出，`data/export_shopify.py`）。
-订单、客户、退款在本地按同一 schema 生成（`data/generate.py`，seed=42，约 2,000 单），**不写入真实店铺**，
+订单、客户、退款在本地按同一 schema 生成（`data/generate.py`，seed=42，约 2,000 单、3,000 个注册客户），**不写入真实店铺**，
 并故意埋了脏数据：测试单、重复提交、部分退款、零元赠品行、USD/GBP 订单、UTC 与马德里跨天、游客下单、已归档商品、取消单。
 
 > Data exported from a Shopify dev store (lumi-es-test) via Admin GraphQL API; orders simulated locally in DuckDB using the same schema, with dirty-data traps intentionally injected.
