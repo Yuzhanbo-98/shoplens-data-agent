@@ -16,12 +16,13 @@ def test_bare_number_is_bounced_then_cited_answer_passes(db_path):
     a, llm = agent_with([
         ("retrieve_context", {"query": "净销售额"}),
         ("run_sql", {"sql": SQL, "purpose": "10 月净销售额"}),
-        ("final_answer", {"text": "10 月净销售额约 79810 欧元。"}),
+        ("final_answer", {"text": "10 月净销售额约 79810 欧元。"}),  # 裸数字，应被退回
         ("final_answer", {"text": "10 月净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元。", "metric_ids": ["net_sales"]}),
     ], db_path)
     res = a.ask("10 月净销售额是多少？")
     assert res.status == "answered"
-    assert "79,810.23" in res.payload["text"]
+    expected = a.session.db.scalar(SQL)
+    assert f"{expected:,.2f}" in res.payload["text"]
     assert "没有通过引用校验" in llm.calls[3]["messages"][-1]["content"]
 
 
