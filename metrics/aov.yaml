@@ -1,0 +1,13 @@
+id: aov
+name: AOV（平均订单价值）
+aliases: [AOV, 客单价, 平均订单价值, 平均订单金额, average order value, ticket medio, valor medio del pedido]
+definition: 净销售额 / 有效订单数，分子分母同一口径、同一时间窗口。
+excludes: [运费, 测试单, 取消单, 重复提交的订单]
+unit: EUR
+grain: order
+sql: |
+  SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur
+  FROM v_lines_net
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: 不要用 GMV / 订单数，也不要用含运费的 total_price 平均。
+owner: Zhanbo

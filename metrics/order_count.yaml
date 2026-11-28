@@ -1,0 +1,15 @@
+id: order_count
+name: 订单数
+aliases: [订单数, 订单量, 多少单, number of orders, orders, pedidos, número de pedidos]
+definition: 有效订单的数量。
+excludes: [测试单, 取消单, 重复提交的订单]
+unit: 单
+grain: order
+sql: |
+  SELECT COUNT(*) AS orders
+  FROM v_orders_clean
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: >
+  直接数 orders 表会把测试单、取消单和重复提交（同一 checkout_id 的第二张单）都算进去。
+  游客下单（customer_id 为空）计入订单数，但不计入客户数。日期按马德里本地时间（order_date_local）。
+owner: Zhanbo

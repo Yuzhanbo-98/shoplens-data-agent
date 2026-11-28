@@ -1,0 +1,59 @@
+# 已验证的“问题 → SQL”例子，作为动态 few-shot 被检索。
+# 规则：不能和 evals/cases.yaml 的 30 道题重复或只换个数字，否则是泄题。目标约 40 条，现在是起步的 12 条。
+- id: ex.01
+  question: 9 月每天有多少单？
+  sql: |
+    SELECT order_date_local, COUNT(*) AS orders FROM v_orders_clean
+    WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
+    GROUP BY 1 ORDER BY 1
+- id: ex.02
+  question: 哪个国家的客单价最高？
+  sql: |
+    SELECT country_code, ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) AS aov_eur
+    FROM v_lines_net GROUP BY 1 ORDER BY 2 DESC
+- id: ex.03
+  question: Instagram 渠道一共给了多少折扣？
+  sql: |
+    SELECT ROUND(SUM(discount_eur), 2) AS discount_eur FROM v_lines_net WHERE source_name = 'instagram'
+- id: ex.04
+  question: 9 月的毛利率是多少？
+  sql: |
+    SELECT ROUND((SUM(net_eur) - SUM(cost_eur)) / NULLIF(SUM(net_eur), 0), 4) AS gross_margin
+    FROM v_lines_net WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
+- id: ex.05
+  question: 有多少张测试单？
+  sql: SELECT COUNT(*) AS test_orders FROM orders WHERE test
+- id: ex.06
+  question: How many orders were placed by guests?
+  sql: SELECT COUNT(*) AS guest_orders FROM v_orders_clean WHERE customer_id IS NULL
+- id: ex.07
+  question: ¿Cuántos pedidos se pagaron en libras?
+  sql: SELECT COUNT(*) AS orders_gbp FROM v_orders_clean WHERE currency = 'GBP'
+- id: ex.08
+  question: 退款最多的原因是什么？
+  sql: |
+    SELECT reason, COUNT(*) AS refunds, ROUND(SUM(amount * f.rate_to_eur), 2) AS amount_eur
+    FROM refunds r JOIN orders o USING (order_id) JOIN fx_rates f USING (currency)
+    WHERE NOT o.test GROUP BY 1 ORDER BY 2 DESC
+- id: ex.09
+  question: 买了瑜伽垫的客户有多少个？
+  sql: |
+    SELECT COUNT(DISTINCT customer_id) AS customers FROM v_lines_net
+    WHERE product_type = 'Sport' AND customer_id IS NOT NULL
+- id: ex.10
+  question: 每个渠道 9 月的净销售额，从高到低
+  sql: |
+    SELECT source_name, ROUND(SUM(net_eur), 2) AS net_sales_eur FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
+    GROUP BY 1 ORDER BY 2 DESC
+- id: ex.11
+  question: 9 月和 10 月的订单数对比，增长百分之多少？
+  sql: |
+    WITH m AS (
+      SELECT COUNT(*) FILTER (WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01') AS sep_orders,
+             COUNT(*) FILTER (WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01') AS oct_orders
+      FROM v_orders_clean)
+    SELECT sep_orders, oct_orders, ROUND(100.0 * (oct_orders - sep_orders) / sep_orders, 1) AS growth_pct FROM m
+- id: ex.12
+  question: 有多少张订单被重复提交了？
+  sql: SELECT COUNT(*) - COUNT(DISTINCT checkout_id) AS duplicate_orders FROM orders

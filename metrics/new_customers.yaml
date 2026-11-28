@@ -1,0 +1,18 @@
+id: new_customers
+name: 新客数
+aliases: [新客, 新客户, 新客数, 首单客户, new customers, clientes nuevos]
+definition: 在窗口内完成第一张有效订单的客户数。
+excludes: [游客订单, 测试单, 取消单, 重复提交的订单]
+unit: 人
+grain: customer
+sql: |
+  WITH first_order AS (
+    SELECT customer_id, MIN(order_date_local) AS first_date
+    FROM v_orders_clean WHERE customer_id IS NOT NULL GROUP BY customer_id
+  )
+  SELECT COUNT(*) AS new_customers FROM first_order
+  WHERE first_date >= :start AND first_date < :end
+notes: >
+  数据从 2026-09-01 才开始，9 月的“新客”会被高估（之前买过的老客也会被当成新客），答案里要说明这个局限。
+  不要用 customers.created_at 当首单日期：注册时间不等于首次下单。
+owner: Zhanbo

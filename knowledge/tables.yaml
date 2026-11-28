@@ -1,0 +1,56 @@
+# 表和视图的说明，是 RAG 知识库的一部分（每张表切成一块）。
+# 写法原则：把“坑”写进说明里。Agent 去查了就能避开，不查就会掉进去。
+- id: table.v_orders_clean
+  name: v_orders_clean
+  text: >
+    有效订单视图，每行一张订单。已去掉测试单、取消单和重复提交（同一 checkout_id 只留最早一张），
+    金额已按 fx_rates 换成 EUR（subtotal_eur、discounts_eur、shipping_eur、total_eur）。
+    日期用马德里本地时间：created_at_local、order_date_local。数订单、按国家/渠道分组优先用它。
+    列：order_id, customer_id(游客为空), country_code, source_name, currency, created_at_local,
+    order_date_local, rate_to_eur, subtotal_eur, discounts_eur, shipping_eur, total_eur,
+    financial_status, fulfillment_status
+- id: table.v_lines_net
+  name: v_lines_net
+  text: >
+    有效订单的商品行视图，每行一个订单行，金额全部是 EUR。net_eur = gross_eur − discount_eur − refund_eur。
+    含 product_type、product_status、is_gift（零元赠品行）、cost_eur。算销售额、毛利、按商品分组都用它，
+    不要把 orders.total_price 和 order_lines join 之后求和（会按行数重复计算）。
+    列：line_id, order_id, customer_id, country_code, source_name, created_at_local, order_date_local,
+    product_id, variant_id, sku, title, product_type, product_status, quantity, is_gift, gross_eur,
+    discount_eur, refund_eur, net_eur, cost_eur
+- id: table.orders
+  name: orders
+  text: >
+    原始订单表（Shopify 结构）。包含测试单（test=true）、取消单（cancelled_at 非空）、重复提交的订单
+    （checkout_id 相同），金额是订单币种（currency 可能是 EUR、USD、GBP），created_at 是 UTC。
+    除非问题就是关于这些脏数据本身，否则用 v_orders_clean。
+- id: table.order_lines
+  name: order_lines
+  text: >
+    原始订单行。unit_price 为订单币种；unit_price=0 的行是满 80 欧送的赠品（sku GIFT-TOTE），
+    算“平均单价”时要排除。一张订单有多行，和 orders join 后不能再对订单级金额求和。
+- id: table.refunds
+  name: refunds
+  text: >
+    退款记录，按行（line_id）。amount 是订单币种，可能只是该行金额的一部分（部分退款）。
+    created_at 是退款发生时间（UTC），不是下单时间。
+- id: table.products
+  name: products
+  text: >
+    商品与变体，每行一个变体（5 个在售商品 + 1 个已归档商品 Bamboo Sunglasses + 赠品 Gift Tote Bag）。
+    price、cost 为 EUR。status=archived 表示已下架，但历史订单仍然有效。
+    问“有多少个商品”时注意区分商品（product_id）和变体（variant_id）。
+- id: table.customers
+  name: customers
+  text: >
+    注册客户。游客下单不在这张表里（订单的 customer_id 为空）。created_at 是注册时间，不是首单时间。
+    问“有多少客户”时要说明是注册客户还是下过单的客户。
+- id: table.fx_rates
+  name: fx_rates
+  text: 汇率表，rate_to_eur：1 单位该币种 = 多少欧元。EUR=1，USD=0.92，GBP=1.17。
+- id: note.time
+  name: 时间约定
+  text: >
+    数据窗口 2026-09-01 至 2026-11-15，“今天”按 2026-11-15 算。“上个月”= 2026 年 10 月，
+    “本月”= 2026-11-01 至 11-15。日期一律按马德里本地时间（order_date_local），不要用 UTC 的 created_at 截日期。
+    数据里没有广告花费、流量、库存历史。

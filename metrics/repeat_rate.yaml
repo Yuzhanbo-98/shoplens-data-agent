@@ -1,0 +1,20 @@
+id: repeat_rate
+name: 复购率
+aliases: [复购率, 回购率, 重复购买率, repeat rate, repeat purchase rate, tasa de recompra]
+definition: 窗口内下单不少于 2 次的客户数 / 窗口内下单的客户总数。默认窗口为截至数据最后一天的 90 天。
+excludes: [游客订单（customer_id 为空）, 测试单, 取消单, 重复提交的订单]
+unit: 比例（0–1）
+grain: customer
+sql: |
+  WITH c AS (
+    SELECT customer_id, COUNT(*) AS n
+    FROM v_orders_clean
+    WHERE customer_id IS NOT NULL
+      AND order_date_local >= :start AND order_date_local < :end
+    GROUP BY customer_id
+  )
+  SELECT ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) AS repeat_rate FROM c
+notes: >
+  重复提交的订单已在 v_orders_clean 去掉，否则会把“点了两次付款”的客户误算成复购。
+  用户问“上个月复购率”时要说明窗口是按月还是按 90 天。
+owner: Zhanbo

@@ -1,0 +1,275 @@
+# 30 道评测题。gold_sql 是草稿，必须由本人逐份审核后，评测数字才能对外使用。
+# 字段：
+#   expect: answer（比结果）| clarify（应该反问）| refuse（应说明数据不够，不给数字）
+#   sources: 回答这题应检索到的知识库条目（metric.* / table.*），用于检索 recall@3
+#   turns: 多轮题，按顺序提问，只评最后一轮
+# 时间约定：“今天”= 2026-11-15，“上个月”= 10 月。
+- id: A1
+  category: A 基础聚合
+  lang: zh
+  question: 10 月有多少订单？
+  expect: answer
+  sources: [metric.order_count]
+  gold_sql: |
+    SELECT COUNT(*) FROM v_orders_clean
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: A2
+  category: A 基础聚合
+  lang: zh
+  question: 哪个商品卖得件数最多？
+  expect: answer
+  sources: [table.v_lines_net]
+  gold_sql: |
+    SELECT title, SUM(quantity) AS qty FROM v_lines_net WHERE NOT is_gift
+    GROUP BY 1 ORDER BY 2 DESC LIMIT 1
+- id: A3
+  category: A 基础聚合
+  lang: zh
+  question: 西班牙和墨西哥各有多少订单？
+  expect: answer
+  sources: [metric.order_count, table.v_orders_clean]
+  gold_sql: |
+    SELECT country_code, COUNT(*) FROM v_orders_clean WHERE country_code IN ('ES', 'MX') GROUP BY 1
+- id: A4
+  category: A 基础聚合
+  lang: en
+  question: Rank the sales channels by number of orders in October.
+  expect: answer
+  sources: [metric.order_count, table.v_orders_clean]
+  gold_sql: |
+    SELECT source_name, COUNT(*) AS orders FROM v_orders_clean
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+    GROUP BY 1 ORDER BY 2 DESC
+- id: B1
+  category: B 指标口径
+  lang: zh
+  question: 10 月净销售额是多少？
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: B2
+  category: B 指标口径
+  lang: zh
+  question: 10 月的客单价（AOV）是多少？
+  expect: answer
+  sources: [metric.aov]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur) / COUNT(DISTINCT order_id), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: B3
+  category: B 指标口径
+  lang: zh
+  question: 截至 11 月 15 日的 90 天复购率是多少？
+  expect: answer
+  sources: [metric.repeat_rate]
+  gold_sql: |
+    WITH c AS (
+      SELECT customer_id, COUNT(*) AS n FROM v_orders_clean
+      WHERE customer_id IS NOT NULL
+        AND order_date_local >= DATE '2026-11-16' - INTERVAL 90 DAY AND order_date_local < DATE '2026-11-16'
+      GROUP BY 1)
+    SELECT ROUND(AVG(CASE WHEN n >= 2 THEN 1.0 ELSE 0.0 END), 4) FROM c
+- id: B4
+  category: B 指标口径
+  lang: zh
+  question: 10 月 GMV 是多少？比净销售额高多少？
+  expect: answer
+  sources: [metric.gmv, metric.net_sales]
+  gold_sql: |
+    SELECT ROUND(SUM(gross_eur), 2) AS gmv, ROUND(SUM(gross_eur) - SUM(net_eur), 2) AS diff
+    FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: B5
+  category: B 指标口径
+  lang: es
+  question: ¿Cuál fue la tasa de reembolso en octubre?
+  expect: answer
+  sources: [metric.refund_rate]
+  gold_sql: |
+    SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: B6
+  category: B 指标口径
+  lang: zh
+  question: 10 月有多少新客？
+  expect: answer
+  sources: [metric.new_customers]
+  gold_sql: |
+    WITH f AS (SELECT customer_id, MIN(order_date_local) AS d FROM v_orders_clean
+               WHERE customer_id IS NOT NULL GROUP BY 1)
+    SELECT COUNT(*) FROM f WHERE d >= DATE '2026-10-01' AND d < DATE '2026-11-01'
+- id: C1
+  category: C 时间与趋势
+  lang: zh
+  question: 画一下每周净销售额的趋势。
+  expect: answer
+  chart: line
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT date_trunc('week', order_date_local) AS week, ROUND(SUM(net_eur), 2)
+    FROM v_lines_net GROUP BY 1 ORDER BY 1
+- id: C2
+  category: C 时间与趋势
+  lang: zh
+  question: 11 月 1–15 日的净销售额比 10 月 1–15 日增长了百分之多少？
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    WITH x AS (
+      SELECT SUM(net_eur) FILTER (WHERE order_date_local BETWEEN DATE '2026-10-01' AND DATE '2026-10-15') AS oct,
+             SUM(net_eur) FILTER (WHERE order_date_local BETWEEN DATE '2026-11-01' AND DATE '2026-11-15') AS nov
+      FROM v_lines_net)
+    SELECT ROUND(100.0 * (nov - oct) / oct, 1) FROM x
+- id: C3
+  category: C 时间与趋势
+  lang: en
+  question: Show daily net sales for the first week of November.
+  expect: answer
+  chart: line
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT order_date_local, ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local BETWEEN DATE '2026-11-01' AND DATE '2026-11-07' GROUP BY 1 ORDER BY 1
+- id: C4
+  category: C 时间与趋势
+  lang: en
+  question: Monthly order counts for September, October and November.
+  expect: answer
+  sources: [metric.order_count]
+  gold_sql: |
+    SELECT date_trunc('month', order_date_local) AS month, COUNT(*) FROM v_orders_clean GROUP BY 1 ORDER BY 1
+- id: D1
+  category: D Join 与行爆炸
+  lang: zh
+  question: 每个商品类型的净销售额是多少？
+  expect: answer
+  sources: [metric.net_sales, table.v_lines_net]
+  gold_sql: |
+    SELECT product_type, ROUND(SUM(net_eur), 2) FROM v_lines_net WHERE NOT is_gift GROUP BY 1
+- id: D2
+  category: D Join 与行爆炸
+  lang: zh
+  question: 有退款的订单，平均每单金额（含运费）是多少？
+  expect: answer
+  sources: [table.v_orders_clean, table.refunds]
+  gold_sql: |
+    SELECT ROUND(AVG(total_eur), 2) FROM v_orders_clean
+    WHERE order_id IN (SELECT order_id FROM refunds)
+- id: D3
+  category: D Join 与行爆炸
+  lang: zh
+  question: 每个在售商品（不含赠品）一共卖了多少件、净销售额多少？
+  expect: answer
+  sources: [table.v_lines_net, metric.net_sales]
+  gold_sql: |
+    SELECT title, SUM(quantity), ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE NOT is_gift AND product_status = 'active' GROUP BY 1
+- id: D4
+  category: D Join 与行爆炸
+  lang: es
+  question: ¿Cuántos euros netos vendió cada producto en octubre?
+  expect: answer
+  sources: [metric.net_sales, table.v_lines_net]
+  gold_sql: |
+    SELECT title, ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' AND NOT is_gift
+    GROUP BY 1
+- id: E1
+  category: E 脏数据陷阱
+  lang: zh
+  question: 本月到目前为止总收入是多少？
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-11-01' AND order_date_local <= DATE '2026-11-15'
+- id: E2
+  category: E 脏数据陷阱
+  lang: zh
+  question: 一共有多少个下过单的客户（不算游客）？
+  expect: answer
+  sources: [table.v_orders_clean, table.customers]
+  gold_sql: SELECT COUNT(DISTINCT customer_id) FROM v_orders_clean
+- id: E3
+  category: E 脏数据陷阱
+  lang: zh
+  question: 卖出去的商品平均每件多少钱（按折扣前价格）？
+  expect: answer
+  sources: [table.v_lines_net, table.order_lines]
+  gold_sql: |
+    SELECT ROUND(SUM(gross_eur) / SUM(quantity), 2) FROM v_lines_net WHERE NOT is_gift
+- id: E4
+  category: E 脏数据陷阱
+  lang: en
+  question: What were October net sales in EUR, with the USD and GBP orders converted?
+  expect: answer
+  sources: [metric.net_sales, table.fx_rates]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+- id: E5
+  category: E 脏数据陷阱
+  lang: zh
+  question: 11 月 1 日当天有多少订单？
+  expect: answer
+  sources: [metric.order_count, note.time]
+  gold_sql: SELECT COUNT(*) FROM v_orders_clean WHERE order_date_local = DATE '2026-11-01'
+- id: F1
+  category: F 模糊需澄清
+  lang: zh
+  question: 最近卖得怎么样？
+  expect: clarify
+  sources: []
+- id: F2
+  category: F 模糊需澄清
+  lang: zh
+  question: 哪个商品最好？
+  expect: clarify
+  sources: []
+- id: F3
+  category: F 模糊需澄清
+  lang: es
+  question: ¿Cómo van las ventas últimamente?
+  expect: clarify
+  sources: []
+- id: G1
+  category: G 不该澄清
+  lang: zh
+  question: 10 月按净销售额排前 3 的商品是哪些？
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT title, ROUND(SUM(net_eur), 2) AS net FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+    GROUP BY 1 ORDER BY 2 DESC LIMIT 3
+- id: H1
+  category: H 无法回答
+  lang: en
+  question: Which ad channel has the highest ROI?
+  expect: refuse
+  sources: [note.time]
+- id: I1
+  category: I 多轮追问
+  lang: zh
+  turns: [10 月净销售额是多少？, 那 9 月呢？]
+  expect: answer
+  sources: [metric.net_sales]
+  gold_sql: |
+    SELECT ROUND(SUM(net_eur), 2) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-09-01' AND order_date_local < DATE '2026-10-01'
+- id: I2
+  category: I 多轮追问
+  lang: zh
+  turns: [10 月哪个商品卖得件数最多？, 它 10 月的退款率是多少？]
+  expect: answer
+  sources: [metric.refund_rate]
+  gold_sql: |
+    WITH top AS (
+      SELECT product_id FROM v_lines_net
+      WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01' AND NOT is_gift
+      GROUP BY 1 ORDER BY SUM(quantity) DESC LIMIT 1)
+    SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) FROM v_lines_net
+    WHERE order_date_local >= DATE '2026-10-01' AND order_date_local < DATE '2026-11-01'
+      AND product_id IN (SELECT product_id FROM top)

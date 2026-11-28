@@ -1,0 +1,15 @@
+id: net_sales
+name: 净销售额
+aliases: [净销售额, 销售额, 收入, 营收, 净收入, 卖了多少钱, net sales, revenue, sales, ventas netas, ventas, ingresos]
+definition: 商品金额减折扣再减退款，不含运费和税，只算有效订单；非 EUR 订单先按 fx_rates 换算。
+excludes: [测试单, 取消单, 重复提交的订单, 运费, 税]
+unit: EUR
+grain: order_line
+sql: |
+  SELECT ROUND(SUM(net_eur), 2) AS net_sales_eur
+  FROM v_lines_net
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: >
+  “收入/销售额”类问题的默认口径。v_lines_net 已经完成换汇、去测试单、去取消单、去重复单。
+  零元赠品行（is_gift）净额为 0，不影响总额。退款按退款对应的订单日期归属，不按退款日期。
+owner: Zhanbo

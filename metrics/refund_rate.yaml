@@ -1,0 +1,15 @@
+id: refund_rate
+name: 退款率
+aliases: [退款率, 退货率, refund rate, return rate, tasa de reembolso, tasa de devoluciones]
+definition: 退款金额 / GMV（同窗口、同口径，按订单日期归属）。
+excludes: [测试单, 取消单, 重复提交的订单]
+unit: 比例（0–1）
+grain: order_line
+sql: |
+  SELECT ROUND(SUM(refund_eur) / NULLIF(SUM(gross_eur), 0), 4) AS refund_rate
+  FROM v_lines_net
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: >
+  部分退款只算退掉的金额，不要把整单算成退款。也可以按“有退款的订单数 / 有效订单数”报告，
+  但必须在答案里写清用的是哪个口径。
+owner: Zhanbo

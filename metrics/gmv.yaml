@@ -1,0 +1,15 @@
+id: gmv
+name: GMV（商品成交总额）
+aliases: [GMV, 成交总额, 交易总额, gross merchandise value, valor bruto de mercancía, ventas brutas]
+definition: 有效订单的商品金额之和，按 EUR 换算；运费前、折扣前、退款前。
+excludes: [测试单, 取消单, 重复提交的订单, 运费, 税]
+unit: EUR
+grain: order_line
+sql: |
+  SELECT ROUND(SUM(gross_eur), 2) AS gmv_eur
+  FROM v_lines_net
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: >
+  GMV 不等于净销售额：GMV 不扣折扣和退款。用户问“收入”“销售额”“卖了多少钱”时默认指净销售额（net_sales），
+  不是 GMV；只有明确说 GMV 才用这个。
+owner: Zhanbo

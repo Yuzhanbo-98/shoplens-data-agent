@@ -1,0 +1,15 @@
+id: gross_margin
+name: 毛利率
+aliases: [毛利率, 毛利, gross margin, margin, margen bruto]
+definition: （净销售额 − 商品成本）/ 净销售额。成本 = 变体成本 × 数量。
+excludes: [运费, 测试单, 取消单, 重复提交的订单]
+unit: 比例（0–1）
+grain: order_line
+sql: |
+  SELECT ROUND((SUM(net_eur) - SUM(cost_eur)) / NULLIF(SUM(net_eur), 0), 4) AS gross_margin
+  FROM v_lines_net
+  WHERE order_date_local >= :start AND order_date_local < :end
+notes: >
+  cost_eur 来自 products.cost，已归档商品的成本仍然有效。赠品行有成本（约 1.20 欧/个）但没有收入，会拉低毛利率，这是真实的。
+  退款行没有扣回成本（假设退货不可再售），这是简化假设，回答时可说明。
+owner: Zhanbo
