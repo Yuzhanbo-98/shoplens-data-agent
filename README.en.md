@@ -32,7 +32,9 @@ Hand-written tool loop; no LangChain/LangGraph and no vendor SDKs (raw httpx; Op
 
 deepseek-chat, 30 cases × 3 runs (`evals/results/20261128-2133_deepseek-chat.json`). Most early failures were grader false positives (date ranges, numbers in product names, month-key formats); the real agent fix was asking instead of guessing on vague questions. Retrieval went from 71% to 87% mainly by giving definitions and examples separate slots and linking examples to their definitions (+13 pt in an offline ablation; growing examples 12 → 29 added ~4 pt).
 
-Caveat: I wrote the 30 cases and fixed the grader during development, so 100% means a passing regression suite, not 100% on unseen questions. A held-out set is next.
+Caveat: I wrote the 30 cases and fixed the grader during development, so 100% means a passing regression suite, not 100% on unseen questions.
+
+**Held-out set** — 11 new questions (`evals/holdout.yaml`; 7 zh / 3 en / 1 es, incl. one clarify and one refuse) written after freezing the agent, run once, not tuned on, gold answers reviewed by hand: L1 100%, **L2 88.9%**, L3 100%, behaviour 100%, **recall@3 76.7%** (vs 87.0% on the dev set, i.e. some retrieval overfitting). The one L2 miss (X07, Spain's share of October net sales) had the right number, 56.81%, but returned a per-country table the grader could not match. It also exposed a real gap: in 2 of 3 runs the answer contained "wait, that's Mexico…" and labelled Mexico's cell as the total. Cell citations guarantee every number exists in a result, not that it is described correctly; checking each citation's meaning is next.
 
 ```bash
 pip install -r requirements.txt && cp .env.example .env
