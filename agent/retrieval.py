@@ -20,6 +20,9 @@ from typing import Protocol
 import duckdb
 import yaml
 
+from agent.chunking import ParentChunk, chunk_document, flatten_children
+from agent.pgvector_store import PgVectorStore  # noqa: F401  (可选后端：PG_DSN 配好后用它存子块向量)
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -58,6 +61,18 @@ def load_chunks(root: Path = ROOT) -> list[Chunk]:
         chunks.append(Chunk(e["id"], e["id"], "example", f"问题：{e['question']}\nSQL：\n{e['sql']}",
                             uses=tuple(e.get("uses", []))))
     return chunks
+
+
+def load_long_docs(root: Path = ROOT) -> list[ParentChunk]:
+    """把 knowledge/long_docs/ 下的长文档按父子切好。默认只在显式开启时调用，
+    不进默认知识库——长文档进默认检索会挤占指标定义的名额。"""
+    parents: list[ParentChunk] = []
+    docs_dir = root / "knowledge" / "long_docs"
+    if not docs_dir.exists():
+        return parents
+    for f in sorted(docs_dir.glob("*.md")):
+        parents.extend(chunk_document(f"doc.{f.stem}", f.read_text(encoding="utf-8")))
+    return parents
 
 
 _CJK = re.compile(r"[一-鿿]+")
@@ -112,7 +127,8 @@ class BM25:
 
 class Retriever:
     def __init__(self, chunks: list[Chunk] | None = None, embedder: Embedder | None = None,
-                 cache_path: Path = ROOT / "knowledge" / ".embed_cache.json"):
+                 cache_path: Path = ROOT / "knowledge" / ".embed_cache.json",
+                 doc_parents: list[ParentChunk] | None = None):
         self.chunks = chunks if chunks is not None else load_chunks()
         self.bm25 = BM25([tokenize(c.text) for c in self.chunks])
         self.embedder = embedder
@@ -127,6 +143,28 @@ class Retriever:
         self.vec = None
         if embedder is not None:
             self._index_vectors()
+        # 父子检索（长文档）：子块打分、父块返回。默认不加载，长文档走独立方法 search_docs。
+        self.doc_parents = doc_parents or []
+        self._doc_children = flatten_children(self.doc_parents)
+        self._doc_parent_by_id = {p.id: p for p in self.doc_parents}
+        self._doc_bm25 = BM25([tokenize(c.text) for c in self._doc_children]) if self._doc_children else None
+
+    def search_docs(self, query: str, k: int = 3) -> list[Chunk]:
+        """长文档检索：子块 BM25 召回 → 按父块去重 → 返回整段父块文本。
+
+        返回的是父块（kind="doc"），不是子块：模型拿到的是包含例外条款的完整段落，
+        而不是只提到关键词的一句话。score 是该父块最好那个子块的 BM25 分数。
+        """
+        if self._doc_bm25 is None:
+            return []
+        scores = self._doc_bm25.scores(tokenize(query))
+        best: dict[str, float] = {}
+        for child, s in zip(self._doc_children, scores):
+            if s > 0:
+                best[child.parent_id] = max(best.get(child.parent_id, 0.0), s)
+        ranked = sorted(best, key=lambda pid: -best[pid])[:k]
+        return [Chunk(pid, self._doc_parent_by_id[pid].source, "doc",
+                      self._doc_parent_by_id[pid].text, round(best[pid], 4)) for pid in ranked]
 
     # ---------- 向量部分 ----------
     def _embed_cached(self, texts: list[str]) -> list[list[float]]:

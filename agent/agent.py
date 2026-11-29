@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from agent.db import Database
 from agent.prompts import SYSTEM_PROMPT
-from agent.retrieval import Retriever
+from agent.retrieval import Retriever, load_long_docs
 from agent.sanity import SanityChecker
 from agent.session import Session
 from core import loop
@@ -20,6 +20,7 @@ class Flags:
     retrieval: bool = True
     sanity: bool = True
     verify_claims: bool = True
+    long_docs: bool = False  # 开启父子检索 + retrieve_long_doc 工具（默认关闭，不影响现有评测）
 
 
 @dataclass
@@ -69,8 +70,9 @@ def build(cfg: Config | None = None, *, llm: LLM | None = None, flags: Flags | N
     if retriever is None:
         embedder = (OpenAICompatEmbedder(cfg.embed_base_url, cfg.embed_api_key, cfg.embed_model)
                     if cfg.embed_base_url else None)
-        retriever = Retriever(embedder=embedder)
+        doc_parents = load_long_docs() if flags.long_docs else None
+        retriever = Retriever(embedder=embedder, doc_parents=doc_parents)
     session = Session(db=db, retriever=retriever, sanity=SanityChecker(db) if flags.sanity else None,
                       verify_claims=flags.verify_claims, max_sql_errors=cfg.max_sql_retries,
-                      max_rewrites=cfg.max_rewrites)
+                      max_rewrites=cfg.max_rewrites, long_docs=flags.long_docs)
     return DataAgent(llm=llm or make_llm(cfg), session=session, max_steps=cfg.max_steps, flags=flags)

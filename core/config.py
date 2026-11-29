@@ -32,6 +32,8 @@ class Config:
     max_steps: int = 12
     max_sql_retries: int = 3
     max_rewrites: int = 2
+    pg_dsn: str = ""               # 留空 = 不用 Postgres；配好后子块向量可存 pgvector（见 agent/pgvector_store.py）
+    pg_dim: int = 1024             # BAAI/bge-m3 的向量维度
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -47,4 +49,6 @@ class Config:
         c.embed_model = env("EMBED_MODEL", c.embed_model)
         c.db_path = env("DB_PATH", c.db_path)
         c.max_steps = int(env("MAX_STEPS", str(c.max_steps)))
+        c.pg_dsn = env("PG_DSN", c.pg_dsn)
+        c.pg_dim = int(env("PG_DIM", str(c.pg_dim)))
         return c
