@@ -3,3 +3,5 @@ duckdb>=1.1
 pyyaml>=6.0
 pytest>=8
 psycopg[binary]>=3.2  # 可选：仅 Postgres + pgvector 后端用；默认的 BM25 / 内存向量不需要它
+fastapi>=0.110  # 可选：仅 HTTP 服务（server/）用；CLI 和评测不需要它
+uvicorn>=0.29   # 可选：仅 HTTP 服务用
