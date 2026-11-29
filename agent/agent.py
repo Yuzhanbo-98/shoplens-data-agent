@@ -11,6 +11,7 @@ from agent.retrieval import Retriever, load_long_docs
 from agent.sanity import SanityChecker
 from agent.session import Session
 from agent.skills import Skill, format_inventory, load_skills
+from agent.stream_verify import StreamVerifier
 from core import loop
 from core.config import Config
 from core.llm import LLM, OpenAICompatEmbedder, make_llm
@@ -75,12 +76,21 @@ class DataAgent:
         return res
 
     async def ask_stream(self, question: str, *, tool_timeout: float = 30.0) -> AsyncIterator[dict]:
-        """边跑边 yield loop 事件（tool_start / tool_end / llm_text / done），见 core/loop.py。"""
+        """边跑边 yield loop 事件（tool_start / tool_end / llm_text / done），见 core/loop.py。
+
+        实时校验：final_answer 的参数文本是流式来的，引用一完整就喂给 StreamVerifier，
+        一发现语义问题就以 verify_warning 事件推出去——不用等整轮跑完、不用等
+        final_answer 被退回，调用方（CLI / HTTP）能立刻看到。
+        """
         self.session.new_turn(question)
+        verifier = StreamVerifier(question)
         tools = [t for t in self.session.tools() if self.flags.retrieval or t.name != "retrieve_context"]
         async for event in loop.arun_stream(self.llm, self.system_prompt_for(question), tools, self.history,
                                             question, max_steps=self.max_steps,
                                             tool_timeout=tool_timeout):
+            if event["type"] == "tool_arg_delta" and event.get("name") == "final_answer":
+                for issue in verifier.feed(event["text"], self.session.results):
+                    yield {"type": "verify_warning", "issue": issue}
             if event["type"] == "done":
                 self.history = event["result"].history
                 self._record_turn(question, event["result"])

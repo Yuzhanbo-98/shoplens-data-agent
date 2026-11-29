@@ -117,6 +117,9 @@ async def show_stream(agent, question: str, trace: bool = False) -> None:
             print(f"  ✓ {event['name']}（{event['ms']}ms）", flush=True)
         elif event["type"] == "llm_text":
             print(event["text"], end="", flush=True)
+        elif event["type"] == "verify_warning":
+            issue = event["issue"]
+            print(f"\n  ⚠ 实时校验提醒（{issue['kind']}）：{issue['detail']}", flush=True)
         elif event["type"] == "done":
             res = event["result"]
     if res is not None:
