@@ -8,6 +8,7 @@ from agent import charts, claims
 from agent.db import Database, QueryResult
 from agent.retrieval import Chunk, Retriever
 from agent.sanity import SanityChecker
+from agent.skills import Skill
 from agent.sql_guard import UnsafeSQL
 from core.loop import Tool, ToolResult, dumps
 
@@ -21,6 +22,7 @@ class Session:
     max_sql_errors: int = 3
     max_rewrites: int = 2
     long_docs: bool = False  # 开启后才注册 retrieve_long_doc 工具；默认关闭，不影响现有评测
+    skills: dict[str, Skill] | None = None  # 有 Skills 时才注册 load_skill 工具
     results: dict[str, QueryResult] = field(default_factory=dict)
     retrievals: list[list[Chunk]] = field(default_factory=list)
     charts: dict[str, dict] = field(default_factory=dict)
@@ -46,6 +48,17 @@ class Session:
         hits = self.retriever.search_docs(query, k=min(int(k), 5))
         self.retrievals.append(hits)
         return ToolResult(dumps([{"id": c.id, "kind": c.kind, "text": c.text} for c in hits]))
+
+    def load_skill(self, name: str) -> ToolResult:
+        """按需加载一个 Skill 的全文。模型先在系统提示里看到 Skill 清单，
+        判断相关再调这个工具读全文——全文不常驻上下文。"""
+        skill = (self.skills or {}).get(name)
+        if skill is None:
+            available = ", ".join((self.skills or {})) or "无"
+            return ToolResult(f"没有这个 Skill：{name}。可用的 Skill：{available}。")
+        tools = "、".join(skill.allowed_tools) if skill.allowed_tools else "通用工具"
+        return ToolResult(f"# Skill：{skill.name}\n\n{skill.description}\n\n"
+                          f"只能用这些工具：{tools}。\n\n{skill.body}")
 
     def list_tables(self) -> ToolResult:
         return ToolResult(dumps(self.db.tables()))
@@ -134,4 +147,10 @@ class Session:
                 "检索长文档（店铺政策、数据口径说明）：子块召回、父块返回整段。问退货、测试订单、币种、时区这类政策问题时用它，不用 retrieve_context。",
                 {"type": "object", "properties": {"query": s, "k": {"type": "integer", "default": 3}},
                  "required": ["query"]}, self.retrieve_long_doc))
+        if self.skills:
+            tools.insert(1, Tool(
+                "load_skill",
+                "按需加载一个 Skill 的全文（触发条件、工作流、禁区）。先看系统提示里的 Skill 清单，相关才调；一次只读一个。",
+                {"type": "object", "properties": {"name": s}, "required": ["name"]},
+                self.load_skill))
         return tools
