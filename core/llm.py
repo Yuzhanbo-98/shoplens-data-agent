@@ -11,9 +11,11 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import random
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -36,6 +38,19 @@ class LLMResponse:
 
 class LLM(Protocol):
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMResponse: ...
+
+
+class AsyncLLM(Protocol):
+    """有原生异步调用的模型：优先走 achat，避免占住事件循环。
+
+    只有 achat，没有 achat_stream 也没关系；流式 token 是加分项，不是必需。
+    """
+
+    async def achat(self, messages: list[dict], tools: list[dict]) -> LLMResponse: ...
+
+
+def _is_async_llm(llm: Any) -> bool:
+    return callable(getattr(llm, "achat", None))
 
 
 class LLMError(RuntimeError):
@@ -76,6 +91,82 @@ def post_with_retry(
     raise LLMError(f"重试 {max_retries} 次后仍失败：{last_err}")
 
 
+async def apost_with_retry(
+    client: httpx.AsyncClient,
+    url: str,
+    headers: dict,
+    payload: dict,
+    max_retries: int = 3,
+    base_delay: float = 1.0,
+) -> dict:
+    """post_with_retry 的异步版：重试时用 asyncio.sleep，不阻塞事件循环。"""
+    last_err: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            resp = await client.post(url, headers=headers, json=payload)
+        except (httpx.TimeoutException, httpx.TransportError) as e:
+            last_err = e
+        else:
+            if resp.status_code < 400:
+                return resp.json()
+            if resp.status_code not in RETRYABLE_STATUS:
+                raise LLMError(f"HTTP {resp.status_code}: {resp.text[:500]}")
+            last_err = LLMError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+            retry_after = resp.headers.get("retry-after")
+            if retry_after and retry_after.replace(".", "", 1).isdigit() and attempt < max_retries:
+                await asyncio.sleep(min(float(retry_after), 30))
+                continue
+        if attempt < max_retries:
+            await asyncio.sleep(base_delay * (2**attempt) + random.uniform(0, 0.25))
+    raise LLMError(f"重试 {max_retries} 次后仍失败：{last_err}")
+
+
+def _accumulate_tool_calls(parts: list[dict], delta_calls: list[dict]) -> None:
+    """把流式返回的 tool_call 碎片（按 index）拼回完整调用。"""
+    for dc in delta_calls or []:
+        idx = dc.get("index", 0)
+        while len(parts) <= idx:
+            parts.append({"id": "", "function": {"name": "", "arguments": ""}})
+        part = parts[idx]
+        if dc.get("id"):
+            part["id"] = dc["id"]
+        fn = dc.get("function") or {}
+        if fn.get("name"):
+            part["function"]["name"] += fn["name"]
+        if fn.get("arguments"):
+            part["function"]["arguments"] += fn["arguments"]
+
+
+def parse_sse_chunk(line: str, text_parts: list[str], call_parts: list[dict],
+                    usage: dict) -> bool:
+    """解析一行 SSE（`data: {...}`），返回 False 表示流结束（`[DONE]`）。
+
+    调用方按行喂，text_parts / call_parts / usage 会被原地累积。
+    单独抽出来是为了可测试：不用发真实请求也能验流式解析。
+    """
+    line = line.strip()
+    if not line.startswith("data:"):
+        return True
+    data = line[5:].strip()
+    if data == "[DONE]":
+        return False
+    try:
+        payload = json.loads(data)
+    except json.JSONDecodeError:
+        return True
+    choice = (payload.get("choices") or [{}])[0]
+    delta = choice.get("delta") or {}
+    if delta.get("content"):
+        text_parts.append(delta["content"])
+    _accumulate_tool_calls(call_parts, delta.get("tool_calls") or [])
+    u = payload.get("usage") or {}
+    if u.get("prompt_tokens") is not None:
+        usage["input_tokens"] = u["prompt_tokens"]
+    if u.get("completion_tokens") is not None:
+        usage["output_tokens"] = u["completion_tokens"]
+    return True
+
+
 def _parse_args(raw: Any) -> dict:
     if isinstance(raw, dict):
         return raw
@@ -97,8 +188,10 @@ class OpenAICompatLLM:
         self.api_key = api_key
         self.model = model
         self.temperature = temperature
+        self.timeout = timeout
         self.max_retries = max_retries
         self.client = client or httpx.Client(timeout=timeout)
+        self._aclient: httpx.AsyncClient | None = None
 
     @staticmethod
     def to_wire_messages(messages: list[dict]) -> list[dict]:
@@ -147,6 +240,62 @@ class OpenAICompatLLM:
             payload["tools"] = self.to_wire_tools(tools)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         return self.parse(post_with_retry(self.client, self.url, headers, payload, self.max_retries))
+
+    def _payload(self, messages: list[dict], tools: list[dict], *, stream: bool = False) -> dict:
+        payload: dict[str, Any] = {"model": self.model, "messages": self.to_wire_messages(messages),
+                                   "temperature": self.temperature, "stream": stream}
+        if tools:
+            payload["tools"] = self.to_wire_tools(tools)
+        return payload
+
+    def _headers(self) -> dict:
+        return {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
+
+    async def _get_aclient(self) -> httpx.AsyncClient:
+        if self._aclient is None:
+            self._aclient = httpx.AsyncClient(timeout=self.timeout)
+        return self._aclient
+
+    async def achat(self, messages: list[dict], tools: list[dict]) -> LLMResponse:
+        """异步版 chat：同一份解析逻辑，只是不占住事件循环。"""
+        client = await self._get_aclient()
+        data = await apost_with_retry(client, self.url, self._headers(),
+                                      self._payload(messages, tools), self.max_retries)
+        return self.parse(data)
+
+    async def achat_stream(self, messages: list[dict], tools: list[dict]) -> AsyncIterator[dict]:
+        """流式版 chat：每收到一个 token 碎片就 yield 一次。
+
+        事件：{"type": "text_delta", "text": ...}，最后是
+        {"type": "done", "response": LLMResponse}。
+        中途断流 / 解析失败时抛 LLMError，调用方按普通失败重试或退回同步 chat。
+        """
+        client = await self._get_aclient()
+        text_parts: list[str] = []
+        call_parts: list[dict] = []
+        usage: dict[str, int] = {}
+        try:
+            async with client.stream("POST", self.url, headers=self._headers(),
+                                     json=self._payload(messages, tools, stream=True)) as resp:
+                if resp.status_code >= 400:
+                    body = await resp.aread()
+                    raise LLMError(f"HTTP {resp.status_code}: {body[:500]!r}")
+                async for raw in resp.aiter_lines():
+                    before_text = "".join(text_parts)
+                    if not parse_sse_chunk(raw, text_parts, call_parts, usage):
+                        break
+                    new_text = "".join(text_parts)[len(before_text):]
+                    if new_text:
+                        yield {"type": "text_delta", "text": new_text}
+        except (httpx.TimeoutException, httpx.TransportError) as e:
+            raise LLMError(f"流式请求失败：{e}") from e
+        calls = [
+            ToolCall(id=p.get("id") or f"call_{i}", name=p["function"]["name"],
+                     arguments=_parse_args(p["function"].get("arguments")))
+            for i, p in enumerate(call_parts) if p["function"].get("name")
+        ]
+        yield {"type": "done", "response": LLMResponse(text="".join(text_parts), tool_calls=calls,
+                                                       usage=usage)}
 
 
 class AnthropicLLM:

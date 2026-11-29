@@ -96,9 +96,18 @@ pip install -r requirements.txt
 cp .env.example .env            # 填 LLM_API_KEY
 python -m data.generate         # 生成 data/shop.duckdb
 python cli.py                   # 交互模式；python cli.py --trace "10 月净销售额是多少？"
+python cli.py --stream "10 月净销售额是多少？"   # 流式模式：工具开始/结束边跑边打印
 python -m pytest -q             # 单元测试，不需要 API key
 python -m evals.run_evals --runs 3
 ```
+
+## 流式与异步（`core/loop.py: arun / arun_stream`，`core/llm.py: achat / achat_stream`）
+
+同步 `run()` 原样保留，评测继续走它；新路径是异步的，解决“跑完才给结果、工具串行等、一个工具卡死整轮”三个问题：
+
+- **流式事件**：`ask_stream()` 边跑边 yield `tool_start` / `tool_end` / `llm_text` / `done`，CLI `--stream` 直接打印，将来 HTTP 服务可以转成 SSE 推给前端。OpenAI 兼容模型有原生 token 流（`achat_stream`，SSE 解析见 `parse_sse_chunk`）；同步模型则没有 `llm_text`，只有步骤事件。
+- **并行工具调用**：同一轮模型一次要调多个非终止工具时用 `asyncio.gather` 并行跑；终止工具（`final_answer` / `ask_clarification`）仍按原顺序串行，第一个 terminal 结果即结束，和同步版一致。
+- **单个工具超时**：默认 30 秒，超时即取消，把“超时”当成一条工具结果交还给模型决定重试还是如实放弃，而不是整轮崩掉；同步工具函数用 `asyncio.to_thread` 跑，不阻塞事件循环。
 
 ## 目录
 
