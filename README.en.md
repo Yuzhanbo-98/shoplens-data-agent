@@ -1,6 +1,6 @@
 # ShopLens — an analytics agent that says "I'm not sure"
 
-[中文](README.md)
+[简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
 
 Ask a question about a Shopify store in English, Chinese or Spanish. ShopLens retrieves metric definitions and
 table docs, writes SQL, runs it on DuckDB, fixes its own mistakes, draws a chart and answers — and **every number
