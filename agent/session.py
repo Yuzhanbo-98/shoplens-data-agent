@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
-from agent import charts, claims
+from agent import charts, claims, stream_verify
 from agent.db import Database, QueryResult
 from agent.retrieval import Chunk, Retriever
 from agent.sanity import SanityChecker
@@ -101,18 +101,25 @@ class Session:
     def final_answer(self, text: str, metric_ids: list[str] | None = None,
                      chart_ids: list[str] | None = None) -> ToolResult:
         v = claims.verify(text, self.results, self.question)
+        # 实时校验的第二道：数字对了还不够，描述的语义也得对上（留出集 X07 那类问题）。
+        sem = stream_verify.check_text(text, self.results, self.question) if self.verify_claims else []
+        ok = v.ok and not sem
         payload = {"status": "answered", "raw": text, "text": v.rendered, "metric_ids": metric_ids or [],
                    "charts": {c: self.charts[c] for c in (chart_ids or []) if c in self.charts},
-                   "verdict": {"ok": v.ok, "refs": v.n_refs, "bare_numbers": v.bare_numbers,
-                               "missing": v.missing, "fabrication_rate": v.fabrication_rate}}
-        if not self.verify_claims or v.ok:
+                   "verdict": {"ok": ok, "refs": v.n_refs, "bare_numbers": v.bare_numbers,
+                               "missing": v.missing, "fabrication_rate": v.fabrication_rate,
+                               "semantic_issues": sem}}
+        if not self.verify_claims or ok:
             return ToolResult("已交付。", terminal=True, payload=payload)
         if self.rewrites >= self.max_rewrites:
             # 两次重写仍不通过：不交付有问题的数字
             payload.update(status="gave_up", text="没能给出每个数字都有来源的结论，因此不给出数字。")
             return ToolResult("已停止。", terminal=True, payload=payload)
         self.rewrites += 1
-        return ToolResult(v.feedback() + f"（第 {self.rewrites}/{self.max_rewrites} 次退回）")
+        feedback = v.feedback() if not v.ok else "结论没有通过引用校验。"
+        if sem:
+            feedback += "引用和描述对不上：" + "；".join(i["detail"] for i in sem) + "请核对引用的行和列再重写。"
+        return ToolResult(feedback + f"（第 {self.rewrites}/{self.max_rewrites} 次退回）")
 
     # ---------------- 工具定义 ----------------
     def tools(self) -> list[Tool]:

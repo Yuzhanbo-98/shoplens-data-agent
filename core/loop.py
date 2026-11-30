@@ -106,9 +106,12 @@ def dumps(obj: Any) -> str:
 #
 # 事件（dict，供 CLI / 将来的 HTTP 服务边跑边推给用户）：
 #   {"type": "llm_text", "text": ...}          模型流式吐出的文本碎片（有就推）
+#   {"type": "tool_arg_delta", "name": ..., "text": ...}  工具参数的流式碎片（模型调工具时）
 #   {"type": "tool_start", "name": ...}        开始执行某个工具
 #   {"type": "tool_end", "name": ..., "ms": n, "preview": ...}  工具完成（超时也算完成）
 #   {"type": "done", "status": ..., "payload": ...}              本轮结束
+# DataAgent.ask_stream 在 loop 事件之上还推一种：
+#   {"type": "verify_warning", "issue": ...}   流式实时校验发现引用语义问题
 #
 # 并行规则：同一轮模型一次要调多个非终止工具时，并行跑（asyncio.gather），
 # 每个工具单独计时、单独超时；终止工具（final_answer / ask_clarification）
@@ -126,6 +129,9 @@ async def _call_llm(llm: Any, messages: list[dict], specs: list[dict],
             async for ev in stream(messages, specs):
                 if ev.get("type") == "text_delta" and on_event is not None:
                     await _emit(on_event, {"type": "llm_text", "text": ev["text"]})
+                elif ev.get("type") == "tool_arg_delta" and on_event is not None:
+                    await _emit(on_event, {"type": "tool_arg_delta",
+                                           "name": ev.get("name", ""), "text": ev["text"]})
                 elif ev.get("type") == "done":
                     resp = ev["response"]
             if resp is None:

@@ -288,11 +288,27 @@ class OpenAICompatLLM:
                     raise LLMError(f"HTTP {resp.status_code}: {body[:500]!r}")
                 async for raw in resp.aiter_lines():
                     before_text = "".join(text_parts)
+                    before_args = [(p.get("function", {}).get("name") or "",
+                                    len(p.get("function", {}).get("arguments") or ""))
+                                   for p in call_parts]
                     if not parse_sse_chunk(raw, text_parts, call_parts, usage):
                         break
                     new_text = "".join(text_parts)[len(before_text):]
                     if new_text:
                         yield {"type": "text_delta", "text": new_text}
+                    # 工具参数也是流式来的：把新增的参数碎片也推出来，调用方才能
+                    # 在 final_answer 的文本还没跑完时就开始校验引用（见 agent/stream_verify.py）。
+                    for (name, prev_len), p in zip(before_args, call_parts):
+                        args = p.get("function", {}).get("arguments") or ""
+                        if len(args) > prev_len:
+                            yield {"type": "tool_arg_delta",
+                                   "name": p.get("function", {}).get("name") or name,
+                                   "text": args[prev_len:]}
+                    for p in call_parts[len(before_args):]:
+                        args = p.get("function", {}).get("arguments") or ""
+                        if args:
+                            yield {"type": "tool_arg_delta",
+                                   "name": p.get("function", {}).get("name") or "", "text": args}
         except (httpx.TimeoutException, httpx.TransportError) as e:
             raise LLMError(f"流式请求失败：{e}") from e
         calls = [
