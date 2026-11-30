@@ -120,6 +120,18 @@ python -m evals.run_evals --runs 3
 向量近似最近邻走 HNSW 索引（`vector_cosine_ops`，m=16），查库用 `<=>` 余弦距离；
 配 `PG_DSN` 后用 `PgVectorStore.connect()`，不配则默认走内存 DuckDB + BM25。
 
+## Skills + 长期记忆（`agent/skills.py`，`agent/memory.py`）
+
+- **Skills**：`skills/<名字>/SKILL.md`，头部是 frontmatter（name / description / allowed-tools），
+  下面是触发条件、工作流、禁区。平时系统提示里只贴一行清单，模型判断相关才调 `load_skill` 读全文——
+  Skill 和 system prompt 的区别就在这：前者按需加载，后者常驻。
+  现有 3 个：`metric-lookup`（查口径再写 SQL）、`dirty-data-check`（交付数字前的脏数据清单）、
+  `policy-answer`（政策问题先读长文档）。开启：`python cli.py --skills …`。
+- **长期记忆**：三层。工作记忆是当前轮次的 history；情景记忆是每轮一句话摘要（本地 JSON，上限 50 条）；
+  语义记忆只存用户明确说过的话（规则 / 偏好 / 纠正），规则式抽取，不用 LLM 猜。
+  冲突规则：用户最新明确纠正 > 旧记忆，旧的标记 superseded 保留可审计；回答时以新为准。
+  开启：`python cli.py --memory …`，记忆存 `data/memory.json`（不进 git）；`--skills --memory` 可以一起开。
+
 ## 目录
 
 ```

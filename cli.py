@@ -7,6 +7,7 @@
   python cli.py --stream "..."       流式模式：工具开始/结束边跑边打印，不用等整轮跑完
                                      （异步循环：同批工具并行跑，单个工具 30 秒超时即取消）
   python cli.py --long-docs "..."    开启父子检索：长文档（店铺政策）按子块召回、父块返回
+  python cli.py --skills --memory    开启 Skills（load_skill 按需读全文）+ 长期记忆（轮次后记事实和摘要）
 """
 from __future__ import annotations
 
@@ -80,8 +81,11 @@ def main(argv: list[str]) -> None:
     steps = "--steps" in argv
     stream = "--stream" in argv
     long_docs = "--long-docs" in argv
-    args = [a for a in argv if a not in ("--trace", "--steps", "--stream", "--long-docs")]
-    agent = build(flags=Flags(long_docs=True)) if long_docs else build()
+    use_skills = "--skills" in argv
+    use_memory = "--memory" in argv
+    args = [a for a in argv if a not in ("--trace", "--steps", "--stream", "--long-docs",
+                                        "--skills", "--memory")]
+    agent = build(flags=Flags(long_docs=long_docs, skills=use_skills, memory=use_memory))
     if args:
         q = " ".join(args)
         if stream:

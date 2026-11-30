@@ -34,6 +34,7 @@ class Config:
     max_rewrites: int = 2
     pg_dsn: str = ""               # 留空 = 不用 Postgres；配好后子块向量可存 pgvector（见 agent/pgvector_store.py）
     pg_dim: int = 1024             # BAAI/bge-m3 的向量维度
+    memory_path: str = str(ROOT / "data" / "memory.json")  # 长期记忆本地文件；不进 git
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -51,4 +52,5 @@ class Config:
         c.max_steps = int(env("MAX_STEPS", str(c.max_steps)))
         c.pg_dsn = env("PG_DSN", c.pg_dsn)
         c.pg_dim = int(env("PG_DIM", str(c.pg_dim)))
+        c.memory_path = env("MEMORY_PATH", c.memory_path)
         return c
