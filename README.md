@@ -1,14 +1,22 @@
-# ShopLens：会说“我不确定”的电商数据分析 Agent
+# ShopLens
 
-[English](README.en.md)
+[简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**会说“我不确定”的 [Shopify](https://www.shopify.com) 电商数据分析 Agent：结论里每个数字都有出处。**
+
+> 30 道开发题：SQL 可执行、结果正确、无编造数字三项均为 **100%**；11 道留出题：结果正确率 **88.9%**，无编造数字 **100%**（2026-11-28 版本，deepseek-chat）。
+
+> 姊妹项目：[es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent)，给同一家店的西语顾客用的客服 Agent。
 
 店主用中文、英文或西班牙语提问，ShopLens 先检索指标定义和表说明，再写 SQL、在 DuckDB 上运行、发现问题自己改、画图，
 最后给出结论。**结论里每个数字都是对某个查询结果单元格的引用**，没有来源的数字会被程序拦下。
 
 手写 agent 循环，不用 LangChain / LangGraph，也不用任何厂商 SDK：模型调用只用 httpx，
-OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适配层与 [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) 同源。
+OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适配层最早从 [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) 复制过来，之后这里加了异步和流式，两边已经分叉，以本仓库的 `core/llm.py` 为准。
 
-> 状态（2026-11-28）：CLI 可用，49 个单元测试通过；30 道评测题的标准答案和 29 条示例 SQL 均已人工审核；DeepSeek（deepseek-chat）完整评测结果见下。
+> 状态（2026-11-30）：CLI 和 HTTP 服务可用，80 多个单元测试通过（`python -m pytest -q`，不需要 API key）；30 道评测题的标准答案和 29 条示例 SQL 均已人工审核；DeepSeek（deepseek-chat）完整评测结果见下。
 
 ## 演示视频（1 分 45 秒）
 
@@ -88,6 +96,9 @@ OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适
 - X07 还暴露了一个真问题：3 次里有 2 次，结论里出现了“wait, that's Mexico…”这样的自我纠正，还把墨西哥的数字说成了总额。单元格引用只能保证数字有真实来源，保证不了“引用对了、但说错了意思”。这是下一步要补的（例如再加一层让模型核对每个引用对应的列名和语义）。
 
 每题跑 3 次取平均。消融（关掉检索 / 合理性检查 / 引用校验）用 `--no-retrieval` 等开关。
+
+> **这些数字对应哪个版本**：上面两张表都是 2026-11-28 的代码跑出来的。11-29 起 `final_answer` 在默认路径里多了一层语义校验（`agent/stream_verify.py`，针对 X07），默认行为变了，新版本**还没有重跑评测**。
+> 下面几节的流式、父子分块、Skills、长期记忆、HTTP 服务都是可选开关，默认关闭，评测数字不包含它们。
 
 ## 运行
 
