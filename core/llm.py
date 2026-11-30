@@ -256,6 +256,12 @@ class OpenAICompatLLM:
             self._aclient = httpx.AsyncClient(timeout=self.timeout)
         return self._aclient
 
+    async def aclose(self) -> None:
+        """关掉复用的 AsyncClient（连接池）。服务每请求建一个 LLM 实例时，请求结束调它。"""
+        if self._aclient is not None:
+            await self._aclient.aclose()
+            self._aclient = None
+
     async def achat(self, messages: list[dict], tools: list[dict]) -> LLMResponse:
         """异步版 chat：同一份解析逻辑，只是不占住事件循环。"""
         client = await self._get_aclient()

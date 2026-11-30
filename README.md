@@ -132,6 +132,19 @@ python -m evals.run_evals --runs 3
   冲突规则：用户最新明确纠正 > 旧记忆，旧的标记 superseded 保留可审计；回答时以新为准。
   开启：`python cli.py --memory …`，记忆存 `data/memory.json`（不进 git）；`--skills --memory` 可以一起开。
 
+## HTTP 服务（`server/`，细则见 `docs/concurrency.md`）
+
+```bash
+python -m uvicorn server.app:app --host 0.0.0.0 --port 8000
+```
+
+端点：`GET /health`、`POST /ask`（同步）、`POST /ask/stream`（SSE 流式）、
+`POST /ask/job`（入队返回 job_id，202）+ `GET /jobs/{job_id}`（轮询）。
+并发设计：每次请求现建一个 Agent（无状态，可水平扩展）；信号量限流（默认同时 4 轮，
+`/ask` 等名额 10 秒拿不到返回 503）；队列满了返回 429 + `Retry-After`（背压）；
+每 IP 每分钟 60 次 POST；单个工具 30 秒、单个任务 180 秒超时。
+任务队列和限流目前是内存版，上云换 Redis 时只换 `server/queue.py` / `server/rate_limit.py`，接口不变。
+
 ## 目录
 
 ```
