@@ -1,6 +1,14 @@
-# ShopLens —「わかりません」と言える分析 Agent
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**数値をでっち上げず「わかりません」と言える、[Shopify](https://www.shopify.com) ストア向けのデータ分析 Agent。回答の数値にはすべて出典があります。**
+
+> 開発用 30 問：SQL 実行可能・結果が正解・数値の捏造なしがいずれも **100%**。ホールドアウト 11 問：結果の正解率 **88.9%**、捏造なし **100%**（2026-11-28 版、deepseek-chat）。
+
+> 姉妹プロジェクト：[es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent)。同じストアのスペイン語圏の顧客向けのカスタマーサポート Agent です。
 
 > この翻訳は英語版をもとに AI の支援で作成しました。内容に食い違いがある場合は[英語版](README.en.md)を正とします。いちばん詳しいのは[中国語版](README.md)です。
 

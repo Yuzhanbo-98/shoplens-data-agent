@@ -1,6 +1,14 @@
-# ShopLens — аналитический агент, который умеет сказать «я не уверен»
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**Агент для анализа данных магазинов [Shopify](https://www.shopify.com), который говорит «я не уверен», а не выдумывает числа: у каждой цифры в ответе есть источник.**
+
+> 30 вопросов для разработки: SQL выполняется, результат верный, выдуманных чисел нет — везде **100%**; 11 отложенных вопросов: **88,9%** верных результатов, **100%** без выдуманных чисел (версия от 2026-11-28, deepseek-chat).
+
+> Родственный проект: [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) — агент поддержки для испаноязычных покупателей того же магазина.
 
 > Перевод сделан с помощью ИИ по английской версии. При расхождениях основной считается [английская версия](README.en.md); самая полная — [китайская](README.md).
 

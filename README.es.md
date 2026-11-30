@@ -1,6 +1,14 @@
-# ShopLens — un agente de análisis que sabe decir "no estoy seguro"
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**Un agente de análisis de datos para tiendas [Shopify](https://www.shopify.com) que dice "no estoy seguro" en vez de inventarse números: cada cifra de sus respuestas lleva su fuente.**
+
+> 30 preguntas de desarrollo: SQL ejecutable, resultado correcto y ningún número inventado, todo al **100%**; 11 preguntas reservadas: **88,9%** de resultados correctos y **100%** sin números inventados (versión del 2026-11-28, deepseek-chat).
+
+> Proyecto hermano: [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent), el agente de atención al cliente para los compradores hispanohablantes de la misma tienda.
 
 > Traducción hecha con ayuda de IA a partir de la versión inglesa. Si hay diferencias, vale la [versión inglesa](README.en.md); la más completa es la [versión en chino](README.md).
 

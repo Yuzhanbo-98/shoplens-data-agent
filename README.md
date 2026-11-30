@@ -1,6 +1,14 @@
-# ShopLens：会说“我不确定”的电商数据分析 Agent
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**会说“我不确定”的 [Shopify](https://www.shopify.com) 电商数据分析 Agent：结论里每个数字都有出处。**
+
+> 30 道开发题：SQL 可执行、结果正确、无编造数字三项均为 **100%**；11 道留出题：结果正确率 **88.9%**，无编造数字 **100%**（2026-11-28 版本，deepseek-chat）。
+
+> 姊妹项目：[es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent)，给同一家店的西语顾客用的客服 Agent。
 
 店主用中文、英文或西班牙语提问，ShopLens 先检索指标定义和表说明，再写 SQL、在 DuckDB 上运行、发现问题自己改、画图，
 最后给出结论。**结论里每个数字都是对某个查询结果单元格的引用**，没有来源的数字会被程序拦下。

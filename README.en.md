@@ -1,6 +1,14 @@
-# ShopLens — an analytics agent that says "I'm not sure"
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**A data-analysis agent for [Shopify](https://www.shopify.com) stores that says "I'm not sure" instead of making numbers up: every figure in its answers is cited.**
+
+> 30 dev questions: executable SQL, correct results and no fabricated numbers all at **100%**; 11 held-out questions: **88.9%** correct results, **100%** no fabricated numbers (2026-11-28 version, deepseek-chat).
+
+> Sister project: [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent), the customer-service agent for the same store's Spanish-speaking shoppers.
 
 Ask a question about a Shopify store in English, Chinese or Spanish. ShopLens retrieves metric definitions and
 table docs, writes SQL, runs it on DuckDB, fixes its own mistakes, draws a chart and answers — and **every number

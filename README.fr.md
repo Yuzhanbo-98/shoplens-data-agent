@@ -1,6 +1,14 @@
-# ShopLens — un agent d'analyse qui sait dire « je ne suis pas sûr »
+# ShopLens
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+
+[![Demo video](https://img.shields.io/badge/demo%20video-1%3A45-E05D44)](docs/demo/shoplens-demo.mp4) [![Tests](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Yuzhanbo-98/shoplens-data-agent/actions/workflows/tests.yml) [![GitHub stars](https://img.shields.io/github/stars/Yuzhanbo-98/shoplens-data-agent?logo=github)](https://github.com/Yuzhanbo-98/shoplens-data-agent/stargazers) [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
+
+**Un agent d'analyse de données pour les boutiques [Shopify](https://www.shopify.com) qui dit « je ne suis pas sûr » au lieu d'inventer des chiffres : chaque nombre de ses réponses est sourcé.**
+
+> 30 questions de développement : SQL exécutable, résultat correct et aucun nombre inventé, tous à **100 %** ; 11 questions réservées : **88,9 %** de résultats corrects, **100 %** sans nombre inventé (version du 2026-11-28, deepseek-chat).
+
+> Projet associé : [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent), l'agent de service client pour les acheteurs hispanophones de la même boutique.
 
 > Traduction réalisée avec l'aide de l'IA à partir de la version anglaise. En cas de divergence, la [version anglaise](README.en.md) fait foi ; la plus complète est la [version chinoise](README.md).
 
