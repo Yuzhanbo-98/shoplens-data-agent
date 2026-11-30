@@ -6,6 +6,7 @@
   python cli.py --trace "..."        同时打印每一步完整轨迹（JSON）
   python cli.py --stream "..."       流式模式：工具开始/结束边跑边打印，不用等整轮跑完
                                      （异步循环：同批工具并行跑，单个工具 30 秒超时即取消）
+  python cli.py --long-docs "..."    开启父子检索：长文档（店铺政策）按子块召回、父块返回
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import json
 import re
 import sys
 
-from agent.agent import build
+from agent.agent import Flags, build
 
 
 def _short(text: str, n: int = 160) -> str:
@@ -78,8 +79,9 @@ def main(argv: list[str]) -> None:
     trace = "--trace" in argv
     steps = "--steps" in argv
     stream = "--stream" in argv
-    args = [a for a in argv if a not in ("--trace", "--steps", "--stream")]
-    agent = build()
+    long_docs = "--long-docs" in argv
+    args = [a for a in argv if a not in ("--trace", "--steps", "--stream", "--long-docs")]
+    agent = build(flags=Flags(long_docs=True)) if long_docs else build()
     if args:
         q = " ".join(args)
         if stream:

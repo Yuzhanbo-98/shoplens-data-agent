@@ -20,6 +20,7 @@ class Session:
     verify_claims: bool = True
     max_sql_errors: int = 3
     max_rewrites: int = 2
+    long_docs: bool = False  # 开启后才注册 retrieve_long_doc 工具；默认关闭，不影响现有评测
     results: dict[str, QueryResult] = field(default_factory=dict)
     retrievals: list[list[Chunk]] = field(default_factory=list)
     charts: dict[str, dict] = field(default_factory=dict)
@@ -38,6 +39,13 @@ class Session:
         hits = self.retriever.search(query, k=min(int(k), 10), kinds=kinds)
         self.retrievals.append(hits)
         return ToolResult(dumps([{"id": c.source, "kind": c.kind, "text": c.text} for c in hits]))
+
+    def retrieve_long_doc(self, query: str, k: int = 3) -> ToolResult:
+        """长文档检索：子块召回、父块返回。问政策、口径说明这类长文档问题时用它，
+        别用 retrieve_context——后者只对短的指标/表/例子块有效。"""
+        hits = self.retriever.search_docs(query, k=min(int(k), 5))
+        self.retrievals.append(hits)
+        return ToolResult(dumps([{"id": c.id, "kind": c.kind, "text": c.text} for c in hits]))
 
     def list_tables(self) -> ToolResult:
         return ToolResult(dumps(self.db.tables()))
@@ -96,7 +104,7 @@ class Session:
     # ---------------- 工具定义 ----------------
     def tools(self) -> list[Tool]:
         s = {"type": "string"}
-        return [
+        tools = [
             Tool("retrieve_context", "检索知识库：指标定义与口径、表/视图说明、已验证的问题→SQL 例子。写 SQL 前先调用。",
                  {"type": "object", "properties": {
                      "query": s, "k": {"type": "integer", "default": 5},
@@ -120,3 +128,10 @@ class Session:
                      "text": s, "metric_ids": {"type": "array", "items": s},
                      "chart_ids": {"type": "array", "items": s}}, "required": ["text"]}, self.final_answer),
         ]
+        if self.long_docs:
+            tools.insert(1, Tool(
+                "retrieve_long_doc",
+                "检索长文档（店铺政策、数据口径说明）：子块召回、父块返回整段。问退货、测试订单、币种、时区这类政策问题时用它，不用 retrieve_context。",
+                {"type": "object", "properties": {"query": s, "k": {"type": "integer", "default": 3}},
+                 "required": ["query"]}, self.retrieve_long_doc))
+        return tools

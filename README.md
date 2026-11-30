@@ -109,6 +109,17 @@ python -m evals.run_evals --runs 3
 - **并行工具调用**：同一轮模型一次要调多个非终止工具时用 `asyncio.gather` 并行跑；终止工具（`final_answer` / `ask_clarification`）仍按原顺序串行，第一个 terminal 结果即结束，和同步版一致。
 - **单个工具超时**：默认 30 秒，超时即取消，把“超时”当成一条工具结果交还给模型决定重试还是如实放弃，而不是整轮崩掉；同步工具函数用 `asyncio.to_thread` 跑，不阻塞事件循环。
 
+## 父子分块 + pgvector（`agent/chunking.py`，`agent/pgvector_store.py`）
+
+长文档（`knowledge/long_docs/`，如店铺退货政策）按父块约 800 字、子块约 200 字切：
+子块用来召回（关键词不被整段稀释），父块交给模型（例外条款和前提条件都在同一段里）。
+`Retriever.search_docs()` 按子块 BM25 打分、按父块去重、返回整段父块文本。
+开启方式：`python cli.py --long-docs "定制商品能退吗？"`，对应工具 `retrieve_long_doc`；
+默认关闭，不影响现有评测。向量后端可选 Postgres + pgvector：
+子块向量存 `doc_chunks` 表，结构化过滤（`source`）走 B-tree 索引，
+向量近似最近邻走 HNSW 索引（`vector_cosine_ops`，m=16），查库用 `<=>` 余弦距离；
+配 `PG_DSN` 后用 `PgVectorStore.connect()`，不配则默认走内存 DuckDB + BM25。
+
 ## 目录
 
 ```
