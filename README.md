@@ -6,9 +6,9 @@
 最后给出结论。**结论里每个数字都是对某个查询结果单元格的引用**，没有来源的数字会被程序拦下。
 
 手写 agent 循环，不用 LangChain / LangGraph，也不用任何厂商 SDK：模型调用只用 httpx，
-OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适配层与 [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) 同源。
+OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适配层最早从 [es-support-agent](https://github.com/Yuzhanbo-98/es-support-agent) 复制过来，之后这里加了异步和流式，两边已经分叉，以本仓库的 `core/llm.py` 为准。
 
-> 状态（2026-11-28）：CLI 可用，49 个单元测试通过；30 道评测题的标准答案和 29 条示例 SQL 均已人工审核；DeepSeek（deepseek-chat）完整评测结果见下。
+> 状态（2026-11-30）：CLI 和 HTTP 服务可用，80 多个单元测试通过（`python -m pytest -q`，不需要 API key）；30 道评测题的标准答案和 29 条示例 SQL 均已人工审核；DeepSeek（deepseek-chat）完整评测结果见下。
 
 ## 演示视频（1 分 45 秒）
 
@@ -88,6 +88,9 @@ OpenAI 兼容接口（DeepSeek、通义等）和 Anthropic 都能换。模型适
 - X07 还暴露了一个真问题：3 次里有 2 次，结论里出现了“wait, that's Mexico…”这样的自我纠正，还把墨西哥的数字说成了总额。单元格引用只能保证数字有真实来源，保证不了“引用对了、但说错了意思”。这是下一步要补的（例如再加一层让模型核对每个引用对应的列名和语义）。
 
 每题跑 3 次取平均。消融（关掉检索 / 合理性检查 / 引用校验）用 `--no-retrieval` 等开关。
+
+> **这些数字对应哪个版本**：上面两张表都是 2026-11-28 的代码跑出来的。11-29 起 `final_answer` 在默认路径里多了一层语义校验（`agent/stream_verify.py`，针对 X07），默认行为变了，新版本**还没有重跑评测**。
+> 下面几节的流式、父子分块、Skills、长期记忆、HTTP 服务都是可选开关，默认关闭，评测数字不包含它们。
 
 ## 运行
 

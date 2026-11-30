@@ -8,7 +8,7 @@ in the answer is a reference to a query-result cell**, so the agent cannot state
 
 Hand-written tool loop; no LangChain/LangGraph and no vendor SDKs (raw httpx; OpenAI-compatible or Anthropic models).
 
-> Status (2026-11-28): CLI works, 49 unit tests pass; all 30 gold answers and 29 example SQLs reviewed by hand; full DeepSeek eval below.
+> Status (2026-11-30): CLI and HTTP service work, 80+ unit tests pass (`python -m pytest -q`, no API key); all 30 gold answers and 29 example SQLs reviewed by hand; full DeepSeek eval below.
 
 **Demo video (1:45)**
 
@@ -41,6 +41,8 @@ deepseek-chat, 30 cases × 3 runs (`evals/results/20261128-2133_deepseek-chat.js
 Caveat: I wrote the 30 cases and fixed the grader during development, so 100% means a passing regression suite, not 100% on unseen questions.
 
 **Held-out set** — 11 new questions (`evals/holdout.yaml`; 7 zh / 3 en / 1 es, incl. one clarify and one refuse) written after freezing the agent, run once, not tuned on, gold answers reviewed by hand: L1 100%, **L2 88.9%**, L3 100%, behaviour 100%, **recall@3 76.7%** (vs 87.0% on the dev set, i.e. some retrieval overfitting). The one L2 miss (X07, Spain's share of October net sales) had the right number, 56.81%, but returned a per-country table the grader could not match. It also exposed a real gap: in 2 of 3 runs the answer contained "wait, that's Mexico…" and labelled Mexico's cell as the total. Cell citations guarantee every number exists in a result, not that it is described correctly; checking each citation's meaning is next.
+
+**Which version these numbers describe:** both tables come from the 2026-11-28 code. Since 11-29, `final_answer` also runs a rule-based semantic check on citations (`agent/stream_verify.py`, aimed at X07), which changes default behaviour; the evals have **not been rerun** on that version yet. Streaming, parent-child chunking, Skills, long-term memory and the HTTP service are opt-in and off by default, so the numbers above do not cover them.
 
 ```bash
 pip install -r requirements.txt && cp .env.example .env
