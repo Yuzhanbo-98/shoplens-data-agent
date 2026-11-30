@@ -157,11 +157,22 @@ python -m uvicorn server.app:app --host 0.0.0.0 --port 8000
 同一套检查，不过就退回模型重写。保守原则：证据不足不拦，句子同时提了引用
 那一列自己的关键词就不判——宁可漏拦，不要误拦。
 
+## Harness 架构（细则见 `docs/harness.md`）
+
+模型只决定“下一步调哪个工具”，其余由程序接管，分六层：入口（CLI / FastAPI，限流
++ 队列）→ 规划（`DataAgent` 拼系统提示）→ 执行（`core/loop.py` 手写循环，最多 12 步，
+终止工具串行、其余并行、单工具超时 30 秒）→ 工具（`Session.tools()`，7 个核心 + 2 个按需）
+→ 数据（只读 DuckDB + BM25 / 向量检索）→ 模型（OpenAI 兼容，SSE 流式）。横切三件套：
+护栏（`sql_guard`、`sanity`、`claims.verify`、`stream_verify`）、状态（`Session`、`history`、
+`MemoryStore`）、可观测（`Trace`、`--steps`）。架构图见 `docs/harness.md`（Mermaid 版；PNG 可用 `docs/harness_fig.py` 本地生成）。
+
 ## 目录
 
 ```
 core/      模型适配层（httpx）、手写循环、轨迹记录
 agent/     工具、检索、合理性检查、引用校验、画图、提示词
+server/    HTTP 服务（FastAPI）
+docs/      并发、Harness 架构等说明文档
 data/      schema、本地数据生成、Shopify 商品导出
 metrics/   8 个指标定义
 knowledge/ 表说明 + 问题→SQL 例子（RAG 知识库）
