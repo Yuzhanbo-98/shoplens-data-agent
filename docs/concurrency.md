@@ -1,7 +1,7 @@
 # ShopLens 高并发设计（一页纸）
 
-> 面试问题：“Agent 跑在云服务器上，怎么处理高并发？”
-> 这一页是答案的提纲；实现在 `server/`（`app.py` / `queue.py` / `rate_limit.py` / `config.py`）。
+> 这一页回答一个问题：Agent 部署到云服务器上，同时来很多请求时怎么办。
+> 实现在 `server/`（`app.py` / `queue.py` / `rate_limit.py` / `config.py`）。
 
 ## 架构图
 
@@ -56,7 +56,7 @@
 - 会话/记忆 → `data/memory.json` 目前是本地文件，多副本要放 Redis 或 Postgres；
   DuckDB 数据文件本身是只读的，多副本各读一份没问题。
 
-## 压测思路（面试常问的下一句）
+## 压测思路
 
 先测单实例：并发从 1 加到 32，看 `/ask` 的 p50/p95 延迟和 503 比例，
 找到信号量为 4 时的拐点；再加实例，看延迟是否随实例数线性下降。
