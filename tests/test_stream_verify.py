@@ -53,6 +53,17 @@ def test_described_as_total():
     assert check_text("西班牙占总净销售额的 {{cell:q1.r0.share|pct}}。", country_results()) == []
 
 
+def test_summary_phrases_are_not_totals():
+    # “总的来说 / 总结 / 整体来看”是话术，不是把这一行说成总数，不能退回
+    for text in ("总的来说，西班牙净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元。",
+                 "总结：西班牙净销售额 {{cell:q1.r0.net_sales_eur}} 欧元。",
+                 "整体来看，西班牙净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元。"):
+        assert "described_as_total" not in kinds(check_text(text, country_results())), text
+    # 话术之外真的说了“总”，仍然要拦
+    issues = check_text("总的来说，10 月总净销售额为 {{cell:q1.r0.net_sales_eur}} 欧元。", country_results())
+    assert "described_as_total" in kinds(issues)
+
+
 def test_self_correction_flagged():
     issues = check_text("wait, that's Mexico… 西班牙的占比为 {{cell:q1.r0.share|pct}}。",
                         country_results())

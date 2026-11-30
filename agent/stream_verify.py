@@ -39,6 +39,9 @@ _COLUMN_KEYWORDS: list[tuple[str, list[str]]] = [
 
 SELF_CORRECTION = ["wait", "等一下", "让我重新", "我说错了", "更正一下", "sorry"]
 TOTAL_WORDS = ("总", "合计", "共计", "整体", "全部")
+# 含“总 / 整体”但不是在说“总数”的话术，判 described_as_total 之前先去掉，
+# 否则“总的来说，西班牙净销售额为 …”这种正确的句子会被退回重写。
+_NOT_TOTAL = re.compile(r"总的来说|总的来看|总结|总之|总而言之|总体来看|总体而言|总体上|整体来看|整体而言|整体上看")
 _SENTENCE_SPLIT = re.compile(r"[。！？!?\n]+")
 
 # 维度值的中英文别名：数据库里的国家是英文（Spain），问题和结论里常写中文（西班牙）。
@@ -125,7 +128,7 @@ def check_text(text: str, results: dict[str, QueryResult], question: str = "") -
 
         # 3. 把某一行说成总数：引用是单行数值列，句子却以“总/合计”作主语
         if len(result.rows) > 1 and dims and not any(k in col for k in ("share", "rate", "pct", "ratio")):
-            if any(w in sentence for w in TOTAL_WORDS):
+            if any(w in _NOT_TOTAL.sub("", sentence) for w in TOTAL_WORDS):
                 issues.append({"kind": "described_as_total", "ref": ref,
                                "detail": "句子把某一行说成总数/合计，但引用指向单行数值，请用汇总查询重算或改说法。"})
     return issues
