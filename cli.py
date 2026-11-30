@@ -4,9 +4,12 @@
   python cli.py "10 月净销售额是多少？"  单次提问
   python cli.py --steps "..."        简要显示每一步（检索了什么、跑了什么 SQL、有什么警告），录演示用
   python cli.py --trace "..."        同时打印每一步完整轨迹（JSON）
+  python cli.py --stream "..."       流式模式：工具开始/结束边跑边打印，不用等整轮跑完
+                                     （异步循环：同批工具并行跑，单个工具 30 秒超时即取消）
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import sys
@@ -74,10 +77,15 @@ def show(res, trace: bool, steps: bool = False) -> None:
 def main(argv: list[str]) -> None:
     trace = "--trace" in argv
     steps = "--steps" in argv
-    args = [a for a in argv if a not in ("--trace", "--steps")]
+    stream = "--stream" in argv
+    args = [a for a in argv if a not in ("--trace", "--steps", "--stream")]
     agent = build()
     if args:
-        show(agent.ask(" ".join(args)), trace, steps)
+        q = " ".join(args)
+        if stream:
+            asyncio.run(show_stream(agent, q, trace))
+        else:
+            show(agent.ask(q), trace, steps)
         return
     print("ShopLens：用中文、英文或西班牙语提问，空行退出。")
     while True:
@@ -87,7 +95,26 @@ def main(argv: list[str]) -> None:
             break
         if not q:
             break
-        show(agent.ask(q), trace, steps)
+        if stream:
+            asyncio.run(show_stream(agent, q, trace))
+        else:
+            show(agent.ask(q), trace, steps)
+
+
+async def show_stream(agent, question: str, trace: bool = False) -> None:
+    """流式模式：工具事件一到就打印，最后再打印结论和用量。"""
+    res = None
+    async for event in agent.ask_stream(question):
+        if event["type"] == "tool_start":
+            print(f"  ▶ {event['name']} …", flush=True)
+        elif event["type"] == "tool_end":
+            print(f"  ✓ {event['name']}（{event['ms']}ms）", flush=True)
+        elif event["type"] == "llm_text":
+            print(event["text"], end="", flush=True)
+        elif event["type"] == "done":
+            res = event["result"]
+    if res is not None:
+        show(res, trace, steps=False)  # 步骤已在流式事件里打印过，这里只打结论和用量
 
 
 if __name__ == "__main__":
